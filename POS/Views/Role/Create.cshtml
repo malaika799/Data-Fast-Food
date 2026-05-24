@@ -1,0 +1,26 @@
+﻿@model POS.ViewModels.RoleCreateViewModel
+@{
+    ViewData["Title"] = "Create Role";
+}
+
+<div class="card">
+    <div class="card-header">
+        <h2>Create a New Role</h2>
+    </div>
+    <div class="card-body">
+
+        <form asp-action="Create" method="post">
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success">Create Role</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

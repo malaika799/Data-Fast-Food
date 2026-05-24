@@ -1,0 +1,519 @@
+﻿@model StockAdjustment
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Create Stock Adjustment" : "Edit Stock Adjustment";
+}
+<partial name="_Notification" />
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$"; // Default to "$" if no symbol is available
+}
+
+<!-- Page Header -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-2">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="StockAdjustment" asp-action="Index">Stock Adjustments</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a asp-controller="StockAdjustment" asp-action="Index" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-list-details">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                            <path d="M13 5h8"></path>
+                            <path d="M13 9h5"></path>
+                            <path d="M13 15h8"></path>
+                            <path d="M13 19h5"></path>
+                            <path d="M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                            <path d="M3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                        </svg>
+                    </span>
+                    Stock Adjustment List
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stock Adjustment Form -->
+<div class="card mt-4 border border-secondary rounded">
+    <div class="card-body">
+        <form asp-action="Upsert" method="post">
+            @Html.AntiForgeryToken()
+
+            <!-- Adjustment Date, Location Type, and Location Dropdowns -->
+            <div class="row mb-3">
+
+                <div class="col-sm-12 col-md-4">
+                    <label asp-for="AdjustmentDate" class="form-label"></label>
+                    <input asp-for="AdjustmentDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="AdjustmentDate" class="text-danger"></span>
+                </div>
+
+                <div class="col-sm-12 col-md-4">
+                    <label asp-for="LocationType" class="form-label"></label>
+                    <select asp-for="LocationType" class="form-select" id="LocationType" required>
+                        <option value="Warehouse">Warehouse</option>
+                        <option value="Store">Store</option>
+                    </select>
+                    <span asp-validation-for="LocationType" class="text-danger"></span>
+                </div>
+
+                <div class="col-sm-12 col-md-4">
+                    <label asp-for="LocationId" class="form-label"></label>
+                    <select asp-for="LocationId" class="form-control select2-dropdown" id="LocationId" style="width: 100%;" required>
+                        <option value="">-- Search for a Location --</option>
+                    </select>
+                    <span asp-validation-for="LocationId" class="text-danger"></span>
+                </div>
+
+                <!-- Products -->
+                <div class="col-sm-12 col-md-12 mt-3 mb-3">
+                    <label class="form-label">Products</label>
+                    <select class="form-control select2-dropdown" id="SearchProducts" style="width: 100%;">
+                        <option value="">-- Search for Products --</option>
+                    </select>
+                </div>
+
+            </div>
+
+           
+            <!-- Selected Product Table -->
+            <div class="table-responsive mt-3 mb-3">
+                <table class="table table-bordered m-t-30 contact-list" id="adjustment-items-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="40%">Product</th>
+                            <th style="display: none;">Serial</th>
+                            <th style="display: none;">Cost</th>
+                            <th width="15%">Stock</th>
+                            <th width="15%">Qty</th>
+                            <th style="display: none;">Total Cost</th>
+                            <th width="20%">Type</th>
+                            <th width="10%">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productTableBody">
+                        <!-- Dynamically added rows go here -->
+                        <tr id="noDataRow" class="text-center">
+                            <td colspan="6">No data available in table</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Reason and Notes -->
+            <div class="row mb-3">
+                <div class="col-sm-12 col-md-6 mb-3">
+                    <label asp-for="Reason" class="form-label"></label>
+                    <textarea asp-for="Reason" class="form-control"></textarea>
+                    <span asp-validation-for="Reason" class="text-danger"></span>
+                </div>
+                <div class="col-sm-12 col-md-6 mb-3">
+                    <label asp-for="Notes" class="form-label"></label>
+                    <textarea asp-for="Notes" class="form-control"></textarea>
+                </div>
+            </div>
+
+            <input type="hidden" id="AdjustmentDetailsJson" name="AdjustmentDetailsJson" value="@TempData["AdjustmentDetailsJson"]" />
+
+            <!-- Submit and Cancel Buttons -->
+            <div class="d-flex justify-content-end gap-3 mt-4">
+                <button type="submit" class="btn btn-primary">Submit</button>
+                <a asp-controller="StockAdjustment" asp-action="Index" class="btn btn-light-danger text-danger">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+@section Scripts {
+<script>
+    $(document).ready(function () {
+        let addedProducts = {};
+
+        function collectAdjustmentDetails() {
+            let adjustmentDetails = [];
+
+            // Iterate through each row in the table body
+            $('#adjustment-items-table tbody tr').each(function () {
+                let row = $(this);
+                let productId = row.data('product-id'); // Get Product ID from the row attribute
+                let serialNo = row.find('.serial').val() || ""; // Serial number input
+                let costPerUnit = parseFloat(row.find('.cost-per-unit').text()) || 0; // Hidden cost per unit
+                let quantity = parseInt(row.find('.qty').val()) || 1; // Quantity input
+                let stockQty = parseFloat(row.find('.qty').data('stock')) || 0; // Get stock quantity from data attribute
+                let adjustmentType = row.find('.adjustment-type').val(); // Adjustment type dropdown
+
+                console.log("Row Data:", { productId, serialNo, costPerUnit, quantity, stockQty, adjustmentType});
+                // Calculate total cost based on cost per unit and quantity
+                let totalCost = costPerUnit * quantity;
+
+                // Push the collected details to the adjustmentDetails array
+                adjustmentDetails.push({
+                    ProductId: productId,
+                    SerialNo: serialNo,
+                    CostPerUnit: costPerUnit,
+                    Quantity: quantity,
+                    StockQty: stockQty,
+                    TotalCost: totalCost,
+                    AdjustmentType: adjustmentType
+                });
+            });
+
+            // Serialize array to JSON and set it in the hidden input field
+            $('#AdjustmentDetailsJson').val(JSON.stringify(adjustmentDetails));
+        }
+
+
+        // Attach the function to the form submit event
+        $('form').on('submit', function () {
+            $('#LocationType').prop('disabled', false);
+            $('#LocationId').prop('disabled', false);
+            collectAdjustmentDetails(); // Prepare adjustment details before form submission
+        });
+
+        // Initialize dropdowns
+        initializeLocationDropdown("#LocationId", "#LocationType");
+
+        // Pre-select LocationType and LocationId
+        var locationType = '@TempData["LocationType"]';
+        var locationId = '@TempData["LocationId"]';
+        var locationName = '@TempData["LocationName"]'; // Add the location name for pre-selection
+
+        if (locationType) {
+            $('#LocationType').val(locationType).trigger('change');
+        }
+
+        if (locationId && locationName) {
+            setTimeout(function () {
+                // Create a new option for the selected location
+                var option = new Option(locationName, locationId, true, true);
+                $('#LocationId').append(option).trigger('change'); // Append and set as selected
+            }, 500); // Delay to ensure LocationType is loaded first
+
+            $('#LocationType').prop('disabled', true);
+            $('#LocationId').prop('disabled', true);
+        }
+
+        // Reinitialize LocationId dropdown when LocationType changes
+        $('#LocationType').on('change', function () {
+            $('#LocationId').val(null).trigger('change'); // Clear selected value
+            $('#LocationId').empty(); // Remove existing options
+            initializeLocationDropdown("#LocationId", "#LocationType");
+        });
+
+        // Function to initialize the Location dropdown
+        function initializeLocationDropdown(locationSelector, locationTypeSelector) {
+            $(locationSelector).select2({
+                placeholder: "Search for a location",
+                minimumInputLength: 0,
+                ajax: {
+                    url: '@Url.Action("GetDropdownData", "StockAdjustment")',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) {
+                        var locationType = $(locationTypeSelector).val();
+                        if (!locationType) {
+                            toastr.warning("Please select a location type first!", "Warning");
+                            return false; // Prevent AJAX call if no LocationType is selected
+                        }
+
+                        return {
+                            entityType: "location",
+                            searchTerm: params.term || "",
+                            page: params.page || 1,
+                            locationType: $(locationTypeSelector).val() // Pass the selected Location Type (Warehouse/Store)
+                        };
+                    },
+                    processResults: function (data) {
+                        return {
+                            results: data.items,
+                            pagination: { more: data.hasMore }
+                        };
+                    }
+                }
+            });
+        }
+
+            initializeProductDropdown("#SearchProducts", "#LocationType", "#LocationId", "@ViewData["SelectedSearchProducts"]");
+
+        // Function to initialize other dropdowns
+        function initializeProductDropdown(selector, locationTypeSelector, locationIdSelector, selectedId) {
+            $(selector).select2({
+                placeholder: "Search for a product",
+                minimumInputLength: 0,
+                ajax: {
+                    url: '@Url.Action("GetDropdownData", "StockAdjustment")',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) {
+                        // Check if location is selected
+                        var locationType = $(locationTypeSelector).val();
+                        var locationId = $(locationIdSelector).val();
+
+                        if (!locationType || !locationId) {
+                            // Show a toaster message
+                            toastr.warning("Please select a location first!", "Warning");
+                            //return false; // Prevent the AJAX request
+                        }
+
+                        return {
+                            entityType: "products",
+                            searchTerm: params.term || "",
+                            page: params.page || 1,
+                            locationType: $(locationTypeSelector).val(), // Pass the selected Location Type
+                            locationId: $(locationIdSelector).val()    // Pass the selected Location ID
+                        };
+                    },
+                    processResults: function (data) {
+                        return {
+                            results: data.items,
+                            pagination: { more: data.hasMore }
+                        };
+                    }
+                }
+            });
+
+            // Preselect an item if a selectedId is provided
+            if (selectedId) {
+                $.ajax({
+                    url: '@Url.Action("GetItemById", "StockAdjustment")',
+                    data: { id: selectedId, entityType: "products" },
+                    success: function (item) {
+                        if (item) {
+                            var option = new Option(item.text, item.id, true, true);
+                            $(selector).append(option).trigger('change');
+                        }
+                    }
+                });
+            }
+        }
+
+        // Add product to table when selected
+        $('#SearchProducts').on('select2:select', function (e) {
+            var product = e.params.data;
+            addProductToTable(product);
+
+            // Disable the location type and location dropdowns
+            $('#LocationType').prop('disabled', true);
+            $('#LocationId').prop('disabled', true);
+
+            toastr.success('Product added to the table!', 'Success', { timeOut: 1500 });
+
+            // Reset and focus on the dropdown
+            $('#SearchProducts').val(null).trigger('change');
+            $('#SearchProducts').select2('open');
+        });
+
+        function addProductToTable(product) {
+            var productId = product.id;
+            var productName = product.text;
+            var costPerUnit = product.cost;
+            var stockqty = product.stock;
+            var stockunit = product.unit;
+
+            if (addedProducts[productId]) {
+                toastr.warning('Product is already added to the table!');
+                return;
+            }
+
+            var row = `
+                    <tr data-product-id="${productId}">
+                        <td>${productName}</td>
+                        <!-- Hidden input for Serial Number -->
+                        <td style="display: none;">
+                            <input type="hidden" class="form-control serial" value="" />
+                        </td>
+                        <td style="display: none;" class="cost-per-unit">${costPerUnit}</td>
+                        <td class="stock-qty">
+                                <span class="badge bg-warning text-dark">${stockqty} ${stockunit}</span>
+                        </td>
+                        <td><input type="number" class="form-control qty" value="1" min="1"  data-stock="${stockqty}" /></td>
+                        <td style="display: none;" class="total-cost">${costPerUnit}</td>
+                        <td>
+                            <select class="form-select adjustment-type">
+                                <option value="Increase">Increase</option>
+                                <option value="Decrease">Decrease</option>
+                            </select>
+                        </td>
+                        <td>
+                            <a href="#" class="text-danger delete-row">
+                                <i class="ti ti-trash fs-5"></i>
+                            </a>
+                        </td>
+                    </tr>`;
+
+            $('#adjustment-items-table tbody').append(row);
+            addedProducts[productId] = true;
+            updateTotalCost();
+            checkIfTableEmpty();
+        }
+
+        $(document).on('input', '.qty', function () {
+            var $row = $(this).closest('tr');
+            var adjustmentType = $row.find('.adjustment-type').val(); // Get the current adjustment type
+            var stockqty = parseFloat($(this).data('stock')); // Get stock quantity
+            var qty = parseFloat($(this).val());
+
+            if (adjustmentType === "Decrease" && qty > stockqty) {
+                toastr.error(`Quantity cannot exceed available stock (${stockqty}) when decreasing!`, 'Error');
+                $(this).val(stockqty); // Reset to max stock
+            }
+        });
+
+
+        $(document).on('change', '.adjustment-type', function () {
+            var $row = $(this).closest('tr');
+            var qtyInput = $row.find('.qty');
+            var stockqty = parseFloat(qtyInput.data('stock')); // Get stock quantity
+            var currentQty = parseFloat(qtyInput.val());
+            var adjustmentType = $(this).val(); // Get the selected adjustment type
+
+            if (adjustmentType === "Decrease" && currentQty > stockqty) {
+                toastr.info('Quantity adjusted to available stock for decrease.', 'Info');
+                qtyInput.val(stockqty); // Set quantity to max stock when decreasing
+            }
+
+            if (adjustmentType === "Increase") {
+                qtyInput.removeAttr('max'); // Remove max limit for increase
+            } else {
+                qtyInput.attr('max', stockqty); // Set max limit for decrease
+            }
+        });
+
+
+        function updateRowTotalCost(row) {
+            var qty = parseFloat(row.find('.qty').val()) || 1;
+            var costPerUnit = parseFloat(row.find('.cost-per-unit').text()) || 0;
+
+            if (qty < 1) {
+                toastr.error('Quantity cannot be less than 1.');
+                row.find('.qty').val(1); // Reset quantity to 1 if less than 1
+                qty = 1;
+            }
+
+            var totalCost = qty * costPerUnit;
+            row.find('.total-cost').text(totalCost.toFixed(2));
+            updateTotalCost();
+        }
+
+        function updateTotalCost() {
+            var totalCostSum = 0;
+            $('#adjustment-items-table .total-cost').each(function () {
+                var totalCost = parseFloat($(this).text());
+                if (!isNaN(totalCost)) {
+                    totalCostSum += totalCost;
+                }
+            });
+
+            $('#total-cost').val(Math.max(totalCostSum, 0).toFixed(2));
+        }
+
+        function checkIfTableEmpty() {
+            $('#noDataRow').toggle($('#adjustment-items-table tbody tr').length === 1);
+        }
+
+        // Handle quantity changes in the table
+        $('#adjustment-items-table').on('input', '.qty', function () {
+            var row = $(this).closest('tr');
+            updateRowTotalCost(row); // Update total cost when quantity changes
+        });
+
+        // Delete row functionality
+        $('#adjustment-items-table').on('click', '.delete-row', function (e) {
+            e.preventDefault();
+            var row = $(this).closest('tr');
+            var productId = row.data('product-id');
+            row.remove();
+            delete addedProducts[productId];
+
+            // Check if the table is empty
+            if ($('#adjustment-items-table tbody tr').length === 1) {
+                $('#LocationType').prop('disabled', false);
+                $('#LocationId').prop('disabled', false);
+            }
+
+            updateTotalCost();
+            checkIfTableEmpty();
+            toastr.success('Product removed from the table!', 'Success', { timeOut: 1500 });
+        });
+
+        // Parse adjustment details JSON and populate the table
+        let parsedAdjustmentDetails = [];
+        let adjustmentDetailsJson = $('#AdjustmentDetailsJson').val();
+
+        if (adjustmentDetailsJson) {
+            try {
+                parsedAdjustmentDetails = JSON.parse(adjustmentDetailsJson);
+
+                if (Array.isArray(parsedAdjustmentDetails) && parsedAdjustmentDetails.length > 0) {
+                    parsedAdjustmentDetails.forEach(detail => {
+                        addProductRow(detail); // Render each item in the table/UI
+                        checkIfTableEmpty();
+                    });
+                }
+            } catch (error) {
+                console.error("Failed to parse AdjustmentDetailsJson:", error);
+            }
+        }
+
+        function addProductRow(product) {
+
+            console.log("Product Loading : ", product)
+
+            var productId = product.ProductId;
+            var productName = product.ProductName || 'Product Name';
+            var costPerUnit = product.CostPerUnit;
+            var stockqty = product.Stock;
+            var stockunit = product.Unit;
+
+            if (addedProducts[productId]) {
+                toastr.warning('Product is already added to the table!');
+                return;
+            }
+
+            let row = `
+            <tr data-product-id="${productId}">
+                <td>${productName}</td>
+                <!-- Hidden input for Serial Number -->
+                <td style="display: none;">
+                    <input type="hidden" class="form-control serial" value="" />
+                </td>
+                <td style="display: none;" class="cost-per-unit">${costPerUnit}</td>
+                <td class="stock-qty">
+                    <span class="badge bg-warning text-dark">${stockqty} ${stockunit}</span>
+                </td>
+                <td><input type="number" class="form-control qty" value="${product.Quantity}" min="1" data-stock="${stockqty}" /></td>
+                <td style="display: none;" class="total-cost">${costPerUnit}</td>
+                <td>
+                    <select class="form-select adjustment-type">
+                        <option value="${product.AdjustmentType}" selected>${product.AdjustmentType}</option>
+                    </select>
+                </td>
+                <td>
+                    <a href="#" class="text-info edit-row" style="margin-right: 5px;">
+                        <i class="ti ti-edit fs-5"></i>
+                    </a>
+                    <a href="#" class="text-danger delete-row">
+                        <i class="ti ti-trash fs-5"></i>
+                    </a>
+                </td>
+            </tr>`;
+
+            $('#adjustment-items-table tbody').append(row);
+        }
+
+    });
+</script>
+
+}

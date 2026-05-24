@@ -1,0 +1,655 @@
+﻿@model PurchaseOrder
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Create Purchase Order" : "Edit Purchase Order";
+}
+<partial name="_Notification" />
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$"; // Default to "$" if no symbol is available
+    var isCurrencyIconRightSide = defaultSetting?.IsCurrencyIconRightSide ?? false; // For right/left positioning
+}
+
+<!-- Page Header with Add New Button -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-2">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="PurchaseOrder" asp-action="Index">Purchase Orders</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a asp-controller="PurchaseOrder" asp-action="Index" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <span class="icon-item-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-list-details">
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                                <path d="M13 5h8"></path>
+                                <path d="M13 9h5"></path>
+                                <path d="M13 15h8"></path>
+                                <path d="M13 19h5"></path>
+                                <path d="M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                                <path d="M3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                            </svg>
+                        </span>
+                    </span>
+                    Purchase Order List
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Purchase Order Form -->
+<div class="card mt-4 border border-secondary rounded">
+    <div class="card-body">
+        <form asp-action="Upsert" method="post">
+            @Html.AntiForgeryToken()
+
+            <!-- Order Date, Supplier, and Warehouse Dropdowns -->
+            <div class="row mb-3">
+
+                <div class="col-sm-12 col-md-4 mb-3">
+                    <label asp-for="OrderDate" class="form-label"></label>
+                    <input asp-for="OrderDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="OrderDate" class="text-danger"></span>
+                </div>
+
+                <div class="col-sm-12 col-md-4 mb-3">
+                    <label asp-for="SupplierId" class="form-label"></label>
+                    <select asp-for="SupplierId" class="form-control select2-dropdown" id="SupplierId" style="width: 100%;">
+                        <option value="">-- SEARCH FOR A SUPPLIER --</option>
+                    </select>
+                    <span asp-validation-for="SupplierId" class="text-danger"></span>
+                </div>
+
+                <div class="col-sm-12 col-md-4 mb-3">
+                    <label asp-for="WarehouseId" class="form-label"></label>
+                    <select asp-for="WarehouseId" class="form-control select2-dropdown" id="WarehouseId" style="width: 100%;" required>
+                        <option value="">-- SEARCH FOR A WAREHOUSE --</option>
+                    </select>
+                    <span asp-validation-for="WarehouseId" class="text-danger"></span>
+                </div>
+
+                @if (Model.Id != 0)
+                {
+                    <input type="hidden" name="SupplierId" value="@Model.SupplierId" />
+                    <input type="hidden" name="WarehouseId" value="@Model.WarehouseId" />
+                }
+
+
+                <div class="col-sm-12 col-md-12 mb-3">
+                    <label class="form-label">Products</label>
+                    <select class="form-control select2-dropdown" id="SearchProducts" style="width: 100%;">
+                        <option value="">-- Search for a Products --</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <!-- Selected Product Table -->
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered m-t-30 contact-list footable footable-5 footable-paging footable-paging-center breakpoint-lg" id="order-items-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Product</th>
+                            <th>Net Cost</th>
+                            <th width="13%">QTY</th>
+                            <th>Discount</th>
+                            <th>Tax %</th>
+                            <th>Subtotal</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productTableBody">
+                        <!-- Dynamically added rows go here -->
+                        <tr id="noDataRow" class="text-center">
+                            <td colspan="8">No data available in table</td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Totals Section -->
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="OrderTax" class="form-label">Order Tax %</label>
+                    <input asp-for="OrderTax" value="" placeholder="0.00" class="form-control" />
+                    <span asp-validation-for="OrderTax" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Discount" class="form-label"></label>
+                    <input asp-for="Discount" value="" placeholder="0.00" class="form-control" />
+                    <span asp-validation-for="Discount" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="ShippingCost" class="form-label"></label>
+                    <input asp-for="ShippingCost" value="" placeholder="0.00" class="form-control" />
+                    <span asp-validation-for="ShippingCost" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="TotalCost" class="form-label">Total Cost</label>
+                    <input id="total-cost" asp-for="TotalCost" class="form-control" readonly />
+                    <span asp-validation-for="TotalCost" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Status" class="form-label"></label>
+                    <select asp-for="Status" id="statusDropdown" class="form-select">
+                        <option value="Received">Received</option>
+                        <option value="Pending">Pending</option>
+                    </select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                </div>
+
+                <!-- Add a hidden input for maintaining model state -->
+                @if (Model.Status == "Received")
+                {
+                    <input type="hidden" name="Status" value="Received" />
+                }
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" asp-for="PaymentStatus"></label>
+                    <select class="form-select" asp-for="PaymentStatus" id="payment-status">
+                        <option value="Unpaid">Unpaid</option>
+                        <option value="Paid">Paid</option>
+                    </select>
+                    <span asp-validation-for="PaymentStatus" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" asp-for="PaymentType"></label>
+                    <select class="form-select" asp-for="PaymentType" id="payment-status">
+                        <option value="Cash">Cash</option>
+                        <option value="Check">Check</option>
+                        <option value="BankTransfer">Bank Transfer</option>
+                        <option value="CreditCard">Card Payment</option>
+                        <option value="PayPal">PayPal</option>
+                        <option value="Cryptocurrency">Cryptocurrency</option>
+                        <option value="MobilePayment">Mobile Payment</option>
+                    </select>
+                    <span asp-validation-for="PaymentType" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3" id="paid-field">
+                    <label asp-for="PaidAmount" class="form-label"></label>
+                    <input id="paid" asp-for="PaidAmount" type="number" class="form-control" />
+                    <span asp-validation-for="PaidAmount" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3" id="balance-field">
+                    <label asp-for="Balance" class="form-label"></label>
+                    <input id="balance" asp-for="Balance" class="form-control" readonly />
+                    <span asp-validation-for="Balance" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-12">
+                    <label asp-for="Note">Note</label>
+                    <textarea asp-for="Note" rows="4" class="form-control"></textarea>
+                </div>
+            </div>
+
+            <input type="hidden" id="OrderDetailsJson" name="OrderDetailsJson" value="@TempData["OrderDetailsJson"]" />
+
+            <!-- Submit and Cancel Buttons -->
+            <div class="d-flex justify-content-end gap-3 mt-4">
+                <button type="submit" class="btn btn-primary">Submit</button>
+                <a asp-controller="PurchaseOrder" asp-action="Index" class="btn btn-light-danger text-danger">Cancel</a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<!-- Edit Modal for Detailed Edits -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editModalLabel">Edit Product: <span id="editProductName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editForm">
+                    <div class="mb-3">
+                        <label for="productCost" class="form-label">Product Cost</label>
+                        <input type="number" class="form-control" id="productCost" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="productSerial" class="form-label">Serial No</label>
+                        <input type="text" class="form-control" placeholder="Enter the Serial No (Optional)" id="editSerialNo" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="quantity" class="form-label">Quantity</label>
+                        <input type="number" class="form-control" id="quantity" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="discount" class="form-label">Discount</label>
+                        <input type="number" class="form-control" id="discount" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="tax" class="form-label">Tax %</label>
+                        <input type="number" class="form-control" id="tax" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="subtotal" class="form-label">Subtotal</label>
+                        <input type="number" class="form-control" id="subtotal" readonly />
+                    </div>
+                    <button type="button" class="btn btn-primary" id="saveChanges">Save</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Ensure each field has a default value on page load if empty
+            $('#OrderTax, #Discount, #ShippingCost').each(function () {
+                if ($(this).val().trim() === '') {
+                    $(this).val('0.00');
+                }
+            });
+
+            // On focus, if the value is "0" or "0.00", clear the field
+            $('#OrderTax, #Discount, #ShippingCost').on('focus', function () {
+                var val = $(this).val();
+                if (val === "0.00" || val === "0") {
+                    $(this).val('');
+                }
+            });
+
+            // On blur, if the field is left empty, set it back to "0.00"
+            $('#OrderTax, #Discount, #ShippingCost').on('blur', function () {
+                if ($(this).val().trim() === '') {
+                    $(this).val('0.00');
+                }
+            });
+        });
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Get the status value from Razor
+            var status = '@Model.Status';
+            var isEditing = '@Model.Id' != 0;
+
+            // Disable select2 dropdowns dynamically if editing
+            if (isEditing) {
+                $('#SupplierId, #WarehouseId').prop('disabled', true);
+            }
+            // Get the dropdown element
+            var dropdown = document.getElementById("statusDropdown");
+
+            // Check if the status is "Received"
+            if (status === "Received") {
+                // Set the dropdown value to "Received"
+                dropdown.value = "Received";
+                // Disable the dropdown
+                dropdown.disabled = true;
+            }
+        });
+    </script>
+    <script>
+
+        $(document).ready(function () {
+
+            function collectOrderDetails() {
+                let orderDetails = [];
+
+                // Iterate through each row in the table body
+                $('#productTableBody tr').each(function () {
+                    let row = $(this);
+                    let productId = row.data('product-id');
+                    let serial = parseInt(row.find('.serial').val()) || "";
+                    let netCost = parseFloat(row.find('.net-cost').text()) || 0;
+                    let quantity = parseInt(row.find('.qty').val()) || 1;
+                    let discount = parseFloat(row.find('.discount').text()) || 0;
+                    let tax = parseFloat(row.find('.tax').text()) || 0;
+                    let subtotal = parseFloat(row.find('.subtotal').text()) || 0;
+
+                    // Add product details to the array
+                    orderDetails.push({
+                        ProductId: productId,
+                        SerialNo: serial,
+                        NetUnitCost: netCost,
+                        Quantity: quantity,
+                        Discount: discount,
+                        Tax: tax,
+                        Subtotal: subtotal
+                    });
+                });
+
+                // Serialize array to JSON and set it in the hidden input field
+                $('#OrderDetailsJson').val(JSON.stringify(orderDetails));
+                //console.log("Serialized JSON:", $('#OrderDetailsJson').val());
+            }
+
+            // Attach the function to the form submit event
+            $('form').on('submit', function (e) {
+                // Prevent default form submission
+                e.preventDefault();
+
+                // Check if the table has at least one record
+                if ($('#order-items-table tbody tr').length === 1) {
+                    // Show toaster alert
+                    toastr.error('You must add at least one order detail before submitting.');
+                    return false;
+                }
+                // Call your function to collect order details
+                collectOrderDetails();
+
+                // Submit the form
+                this.submit();
+            });
+
+            var addedProducts = {};
+            // Initialize Select2
+            initializeDropdown("#SupplierId", "supplier", "@ViewData["SelectedSupplierId"]");
+            initializeDropdown("#WarehouseId", "warehouse", "@ViewData["SelectedWarehouseId"]");
+            initializeDropdown("#SearchProducts", "products", "@ViewData["SelectedSearchProducts"]");
+
+            function initializeDropdown(selector, entityType, selectedId) {
+                $(selector).select2({
+                    placeholder: `Search for a ${entityType}`,
+                    minimumInputLength: 0,
+                    ajax: {
+                        url: '@Url.Action("GetDropdownData", "PurchaseOrder")',
+                        dataType: 'json',
+                        delay: 250,
+                        data: function (params) {
+                            return {
+                                entityType: entityType,
+                                searchTerm: params.term || "",
+                                page: params.page || 1
+                            };
+                        },
+                        processResults: function (data) {
+                            return {
+                                results: data.items,
+                                pagination: { more: data.hasMore }
+                            };
+                        }
+                    }
+                });
+
+                if (selectedId) {
+                    $.ajax({
+                        url: '@Url.Action("GetItemById", "PurchaseOrder")',
+                        data: { id: selectedId, entityType: entityType },
+                        success: function (item) {
+                            if (item) {
+                                var option = new Option(item.text, item.id, true, true);
+                                $(selector).append(option).trigger('change');
+                            }
+                        }
+                    });
+                }
+            }
+
+            // Product selection and table update
+            $('#SearchProducts').on('select2:select', function (e) {
+                var product = e.params.data;
+                addProductToTable(product);
+                toastr.success('Product added to the table!', 'Success', { timeOut: 1500 });
+
+                // Reset and focus on the dropdown
+                $('#SearchProducts').val(null).trigger('change');
+                $('#SearchProducts').select2('open');
+            });
+
+
+            function addProductToTable(product) {
+                var productId = product.id;
+                var productName = product.text;
+                var productPrice = product.price;
+
+                if (addedProducts[productId]) {
+                    toastr.warning('Product is already added to the table!');
+                    return;
+                }
+
+                var row = `
+                            <tr data-product-id="${productId}">
+                                <td>${productName}</td>
+                                <td style="display:none;"><input class="form-control serial" style="width:100px;" /></td>
+                                <td class="net-cost">${productPrice}</td>
+                                <td><input type="number" class="form-control qty" value="1" min="1" /></td>
+                                <td class="discount">0</td>
+                                <td class="tax">0</td>
+                                <td class="subtotal">${productPrice}</td>
+                                <td>
+                                    <a href="#" class="text-info edit-row" style="margin-right: 5px;">
+                                        <i class="ti ti-edit fs-5"></i>
+                                    </a>
+                                    <a href="#" class="text-danger delete-row">
+                                        <i class="ti ti-trash fs-5"></i>
+                                    </a>
+                                </td>
+                            </tr>`;
+
+                $('#order-items-table tbody').append(row);
+                addedProducts[productId] = true;
+                updateTotalCost();
+                checkIfTableEmpty();
+            }
+
+            function updateRowSubtotal(row) {
+                var qty = parseFloat(row.find('.qty').val()) || 1;
+                var netCost = parseFloat(row.find('.net-cost').text()) || 0;
+                var discount = parseFloat(row.find('.discount').text()) || 0;
+                var tax = parseFloat(row.find('.tax').text()) || 0;
+
+                if (qty < 1) {
+                    toastr.error('Quantity cannot be less than 1.');
+                    row.find('.qty').val(1); // Reset quantity to 1 if less than 1
+                    qty = 1;
+                }
+
+                var subtotal = (qty * netCost) - discount + (tax / 100) * (qty * netCost);
+                row.find('.subtotal').text(subtotal.toFixed(2));
+                updateTotalCost();
+            }
+
+            $('#OrderTax, #Discount, #ShippingCost').on('input', function () {
+                updateTotalCost();
+            });
+
+            function updateTotalCost() {
+
+                var subtotalSum = 0;
+                $('#order-items-table .subtotal').each(function () {
+                    var subtotal = parseFloat($(this).text());
+                    if (!isNaN(subtotal)) {
+                        subtotalSum += subtotal;
+                    }
+                });
+
+                var orderTax = parseFloat($('#OrderTax').val()) || 0;
+                var discount = parseFloat($('#Discount').val()) || 0;
+                var shipping = parseFloat($('#ShippingCost').val()) || 0;
+
+                var taxAmount = (orderTax / 100) * subtotalSum;
+                var totalCost = subtotalSum + taxAmount - discount + shipping;
+
+                $('#total-cost').val(Math.max(totalCost, 0).toFixed(2));
+                updatePaymentFields();
+            }
+
+            function checkIfTableEmpty() {
+                $('#noDataRow').toggle($('#order-items-table tbody tr').length === 1);
+            }
+
+            // Handle quantity, discount, and tax changes in the main table
+            $('#order-items-table').on('input', '.qty', function () {
+                var row = $(this).closest('tr');
+                updateRowSubtotal(row); // Update subtotal when quantity changes
+            });
+
+            // Payment Status and Balance Logic
+            function updatePaymentFields() {
+                var paymentStatus = $('#payment-status').val();
+                var totalCost = parseFloat($('#total-cost').val()) || 0;
+                var paidAmount = parseFloat($('#paid').val()) || 0;
+
+                if (paymentStatus === "Paid") {
+                    $('#paid-field').hide();
+                    $('#balance-field').hide();
+                    $('#paid').val(totalCost);
+                    $('#balance').val(0);
+                } else {
+                    $('#paid-field').show();
+                    $('#balance-field').show();
+                    $('#paid').val(paidAmount); // Keep the existing Paid Amount
+                    $('#balance').val(totalCost - paidAmount); // Update Balance
+                }
+            }
+
+            $('#payment-status').on('change', updatePaymentFields);
+
+            $('#paid').on('input', function () {
+                var totalCost = parseFloat($('#total-cost').val()) || 0;
+                var paidAmount = parseFloat($('#paid').val()) || 0;
+
+                if (paidAmount > totalCost) {
+                    alert("Paid amount cannot be greater than Total Cost.");
+                    $('#paid').val(totalCost);
+                    paidAmount = totalCost;
+                }
+
+                var balance = totalCost - paidAmount;
+                $('#balance').val(Math.max(balance, 0).toFixed(2));
+            });
+
+            // Initialize the fields on page load
+            updatePaymentFields();
+
+            // Edit row functionality using modal
+            $('#order-items-table').on('click', '.edit-row', function (e) {
+                e.preventDefault();
+                var row = $(this).closest('tr');
+                var productId = row.data('product-id');
+                var productName = row.find('td:first').text();
+                var netCost = row.find('.net-cost').text();
+                var serial = row.find('.serial').val();
+                var qty = row.find('.qty').val();
+                var discount = row.find('.discount').text();
+                var tax = row.find('.tax').text();
+                var subtotal = row.find('.subtotal').text();
+
+                $('#editProductName').text(productName);
+                $('#productCost').val(netCost);
+                $('#quantity').val(qty);
+                $('#editSerialNo').val(serial);
+                $('#discount').val(discount);
+                $('#tax').val(tax);
+                $('#subtotal').val(subtotal);
+
+                $('#editModal').modal('show');
+
+                // Save changes from the modal
+                $('#saveChanges').off('click').on('click', function () {
+                    var newQty = parseFloat($('#quantity').val()) || 1;
+                    if (newQty < 1) {
+                        toastr.error('Quantity cannot be less than 1.');
+                        $('#quantity').val(1); // Reset quantity to 1 if less than 1
+                        newQty = 1;
+                    }
+
+                    row.find('.net-cost').text($('#productCost').val());
+                    row.find('.qty').val(newQty);
+                    row.find('.serial').val($('#editSerialNo').val());
+                    row.find('.discount').text($('#discount').val());
+                    row.find('.tax').text($('#tax').val());
+                    updateRowSubtotal(row);
+                    $('#editModal').modal('hide');
+                });
+
+                $('#productCost, #quantity, #discount, #tax').on('input', function () {
+                    var qty = parseFloat($('#quantity').val()) || 1;
+                    var netCost = parseFloat($('#productCost').val()) || 0;
+                    var discount = parseFloat($('#discount').val()) || 0;
+                    var tax = parseFloat($('#tax').val()) || 0;
+
+                    if (qty < 1) {
+                        toastr.error('Quantity cannot be less than 1.');
+                        $('#quantity').val(1);
+                        qty = 1;
+                    }
+
+                    var subtotal = (qty * netCost) - discount + (tax / 100) * (qty * netCost);
+                    $('#subtotal').val(subtotal.toFixed(2));
+                });
+            });
+
+            // Delete row functionality
+            $('#order-items-table').on('click', '.delete-row', function (e) {
+                e.preventDefault();
+                var row = $(this).closest('tr');
+                var productId = row.data('product-id');
+                row.remove();
+                delete addedProducts[productId];
+                updateTotalCost();
+                checkIfTableEmpty();
+                toastr.success('Product removed from the table!', 'Success', { timeOut: 1500 });
+            });
+
+            let parsedOrderDetails = [];
+
+            $(document).ready(function () {
+                // Check if OrderDetailsJson has data
+                let orderDetailsJson = $('#OrderDetailsJson').val();
+
+                if (orderDetailsJson) {
+                    try {
+                        parsedOrderDetails = JSON.parse(orderDetailsJson);
+
+                        if (Array.isArray(parsedOrderDetails) && parsedOrderDetails.length > 0) {
+                            parsedOrderDetails.forEach(detail => {
+                                addProductRow(detail);// Renders each item in the table/UI
+                                checkIfTableEmpty();
+                            });
+                        }
+                    } catch (error) {
+                        console.error("Failed to parse OrderDetailsJson:", error);
+                    }
+                }
+            });
+
+            function addProductRow(product) {
+                let row = `
+                    <tr data-product-id="${product.ProductId}">
+                    <td>${product.ProductName || 'Product Name'}</td>
+                    <td style="display:none;"><input class="form-control serial" style="width:100px;" value="${product.Serial}" /></td>
+                    <td class="net-cost">${product.NetUnitCost}</td>
+                    <td><input type="number" class="form-control qty" value="${product.Quantity}" min="1" /></td>
+                    <td class="discount">${product.Discount}</td>
+                    <td class="tax">${product.Tax}</td>
+                    <td class="subtotal">${product.Subtotal}</td>
+                    <td>
+                        <a href="#" class="text-info edit-row" style="margin-right: 5px;">
+                            <i class="ti ti-edit fs-5"></i>
+                        </a>
+                        <a href="#" class="text-danger delete-row">
+                            <i class="ti ti-trash fs-5"></i>
+                        </a>
+                    </td>
+                </tr>`;
+
+                $('#order-items-table tbody').append(row);
+            }
+        });
+    </script>
+}

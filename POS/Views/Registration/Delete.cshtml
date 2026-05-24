@@ -1,0 +1,16 @@
+﻿@model POS.Models.Tenant
+@{
+    ViewData["Title"] = "Delete Tenant";
+}
+<div class="container py-4">
+    <h3 class="text-danger mb-3">Delete Tenant</h3>
+    <p class="alert alert-warning">
+        This will <strong>permanently drop</strong> the database <code>@Model.Slug</code>.
+        Are you sure?
+    </p>
+    <form asp-action="Delete" method="post">
+        <input type="hidden" asp-for="Id" />
+        <button class="btn btn-danger">Yes, delete</button>
+        <a asp-action="List" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>

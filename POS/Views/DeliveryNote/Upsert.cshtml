@@ -1,0 +1,499 @@
+﻿@model DeliveryNote
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Create Delivery Note" : "Edit Delivery Note";
+}
+<partial name="_Notification" />
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$"; // Default to "$" if no symbol is available
+    var isCurrencyIconRightSide = defaultSetting?.IsCurrencyIconRightSide ?? false; // For right/left positioning
+}
+
+<!-- Page Header with Add New Button -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-2">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="DeliveryNote" asp-action="Index">Delivery Notes</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a asp-controller="DeliveryNote" asp-action="Index" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <span class="icon-item-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-list-details">
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                                <path d="M13 5h8"></path>
+                                <path d="M13 9h5"></path>
+                                <path d="M13 15h8"></path>
+                                <path d="M13 19h5"></path>
+                                <path d="M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                                <path d="M3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                            </svg>
+                        </span>
+                    </span>
+                    Delivery Note List
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delivery Note Form -->
+<div class="card mt-4 border border-secondary rounded">
+    <div class="card-body">
+        <form asp-action="Upsert" method="post">
+            @Html.AntiForgeryToken()
+
+            <!-- Delivery Note Details -->
+            <div class="row mb-3">
+
+                <!-- Customer Selection with Add New Modal -->
+                <div class="col-md-4 mb-3">
+                    <label asp-for="CustomerId" class="form-label">Customer</label>
+                    <div style="display: flex; align-items: center;">
+                        <select asp-for="CustomerId" class="form-control select2-dropdown" id="CustomerId" style="width: 100%;" required>
+                            <option value="">SEARCH FOR A CUSTOMER</option>
+                        </select>
+                        <button type="button" class="btn btn-outline-primary ms-2" data-bs-toggle="modal" data-bs-target="#addCustomerModal">
+                            <i class="fas fa-user-plus"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="CustomerId" class="text-danger"></span>
+                </div>
+
+                <!-- Delivery Location -->
+                <div class="col-md-8 mb-3">
+                    <label asp-for="DeliveryLocation" class="form-label">Delivery Location</label>
+                    <input asp-for="DeliveryLocation" class="form-control" />
+                    <span asp-validation-for="DeliveryLocation" class="text-danger"></span>
+                </div>
+
+            </div>
+
+            <div class="table-responsive mt-4 mb-4">
+                <table class="table table-bordered align-middle" id="deliverynote-items-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Item</th>
+                            <th>Serial</th>
+                            <th>Unit Price</th>
+                            <th width="13%">QTY</th>
+                            <th>Discount</th>
+                            <th>Tax %</th>
+                            <th>Subtotal</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productTableBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Totals Section -->
+            <div class="row">
+                
+                <div class="col-md-4 mb-3">
+                    <label asp-for="RiderName" class="form-label"></label>
+                    <input asp-for="RiderName" class="form-control" />
+                    <span asp-validation-for="RiderName" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="DeliveryCharge" class="form-label">Delivery Charge</label>
+                    <input asp-for="DeliveryCharge" class="form-control" />
+                    <span asp-validation-for="DeliveryCharge" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="AdditionalCharges" class="form-label">Additional Charges</label>
+                    <input asp-for="AdditionalCharges" class="form-control" />
+                    <span asp-validation-for="AdditionalCharges" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="HandlingCost" class="form-label">Handling Cost</label>
+                    <input asp-for="HandlingCost" class="form-control" />
+                    <span asp-validation-for="HandlingCost" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="TotalAmount" class="form-label">Total Amount</label>
+                    <input id="total-amount" asp-for="TotalAmount" class="form-control" readonly />
+                    <span asp-validation-for="TotalAmount" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="DeliveryStatus" class="form-label">Delivery Status</label>
+                    <select asp-for="DeliveryStatus" class="form-select">
+                        <option value="Pending">Pending</option>
+                        <option value="In Transit">In Transit</option>
+                        <option value="Delivered">Delivered</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                    <span asp-validation-for="DeliveryStatus" class="text-danger"></span>
+                </div>
+
+            </div>
+
+            <!-- Remarks Section -->
+            <div class="row mb-3">
+                <div class="col-md-12">
+                    <label asp-for="Remarks" class="form-label">Remarks</label>
+                    <textarea asp-for="Remarks" rows="4" class="form-control"></textarea>
+                </div>
+            </div>
+
+            <input type="hidden" id="OrderDetailsJson" name="OrderDetailsJson" value="@TempData["OrderDetailsJson"]" />
+
+            <!-- Form Actions -->
+            <div class="d-flex justify-content-end gap-3 mt-4">
+                <button type="submit" class="btn btn-primary">Submit</button>
+                <a asp-controller="DeliveryNote" asp-action="Index" class="btn btn-light-danger text-danger">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Add Customer Modal -->
+<div class="modal fade" id="addCustomerModal" tabindex="-1" aria-labelledby="addCustomerModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addCustomerModalLabel">Add New Customer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addCustomerForm" novalidate>
+                    <div class="mb-3">
+                        <label for="customerName" class="form-label">Customer Name</label>
+                        <input type="text" id="customerName" placeholder="Enter the Full Name" class="form-control">
+                        <span class="text-danger" id="customerNameError"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label for="customerPhone" class="form-label">Phone</label>
+                        <input type="text" id="customerPhoneNumber" placeholder="Enter Phone Number" class="form-control">
+                        <span class="text-danger" id="customerPhoneError"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label for="customerEmail" class="form-label">Email</label>
+                        <input type="email" placeholder="Enter the Email - Optional " id="customerEmail" class="form-control">
+                        <span class="text-danger" id="customerEmailError"></span>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="saveCustomerButton">Save</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function clearErrors() {
+            $('#customerNameError').text('');
+            $('#customerPhoneError').text('');
+        }
+
+        function resetCustomerForm() {
+            document.getElementById('customerName').value = '';
+            document.getElementById('customerEmail').value = '';
+            document.getElementById('customerPhoneNumber').value = '';
+        }
+
+        function validateCustomerForm() {
+            let isValid = true;
+            clearErrors();
+
+            if (!document.getElementById('customerName').value.trim()) {
+                $('#customerNameError').text('Customer Name is required.');
+                isValid = false;
+            }
+
+            if (!document.getElementById('customerPhoneNumber').value.trim()) {
+                $('#customerPhoneError').text('Phone is required.');
+                isValid = false;
+            }
+
+            const email = document.getElementById('customerEmail').value.trim();
+            const isValidEmail = validateEmail(email);
+
+            if (email.length > 0 && !isValidEmail) {
+                $('#customerEmailError').text('Please enter a valid email address.');
+                isValid = false;
+            } else {
+                $('#customerEmailError').text('');
+            }
+
+            return isValid;
+        }
+
+        function validateEmail(email) {
+            const emailPattern = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/;
+            return emailPattern.test(email);
+        }
+
+        document.getElementById('customerName').addEventListener('input', () => $('#customerNameError').text(''));
+        document.getElementById('customerPhoneNumber').addEventListener('input', () => $('#customerPhoneError').text(''));
+        document.getElementById('customerEmail').addEventListener('input', () => $('#customerEmailError').text(''));
+
+        document.getElementById('saveCustomerButton').addEventListener('click', async function () {
+            if (validateCustomerForm()) {
+                const customerData = {
+                    name: document.getElementById('customerName').value.trim(),
+                    email: document.getElementById('customerEmail').value.trim(),
+                    PhoneNumber: document.getElementById('customerPhoneNumber').value.trim()
+                };
+                try {
+                    const response = await fetch('/Customer/Add', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(customerData)
+                    });
+
+                    if (response.ok) {
+                        const result = await response.json();
+                        $('#CustomerId').append(new Option(customerData.name, result.customerId, true, true)).trigger('change');
+                        $('#addCustomerModal').modal('hide');
+                        toastr.success('Customer added successfully!');
+                        clearErrors();
+                        resetCustomerForm();
+                    } else {
+                        const errors = await response.json();
+                        console.log(errors);
+                        if (errors.errors) {
+                            $('#customerNameError').text(errors.errors.name || '');
+                            $('#customerEmailError').text(errors.errors.email || '');
+                            $('#customerPhoneError').text(errors.errors.phoneNumber || '');
+                        }
+                    }
+                } catch (error) {
+                    alert('An error occurred. Please try again.');
+                }
+            }
+        });
+
+        initializeDropdown("#CustomerId", "customer", "@ViewData["SelectedCustomerId"]");
+
+        function initializeDropdown(selector, entityType, selectedId) {
+            $(selector).select2({
+                placeholder: `Search for a ${entityType}`,
+                minimumInputLength: 2,
+                ajax: {
+                    url: '@Url.Action("GetDropdownData", "DeliveryNote")',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) {
+                        return {
+                            entityType: entityType,
+                            searchTerm: params.term,
+                            page: params.page || 1
+                        };
+                    },
+                    processResults: function (data) {
+                        return {
+                            results: data.items,
+                            pagination: { more: data.hasMore }
+                        };
+                    }
+                }
+            });
+
+            if (selectedId) {
+                $.ajax({
+                    url: '@Url.Action("GetItemById", "DeliveryNote")',
+                    data: { id: selectedId, entityType: entityType },
+                    success: function (item) {
+                        if (item) {
+                            var option = new Option(item.text, item.id, true, true);
+                            $(selector).append(option).trigger('change');
+                        }
+                    }
+                });
+            }
+        }
+    </script>
+    <script>
+        function addProductRow() {
+            let lastRow = $('#productTableBody tr:last-child');
+            let lastRowData = {
+                name: lastRow.find('input[name="productName"]').val(),
+                qty: lastRow.find('input[name="quantity"]').val(),
+                price: lastRow.find('input[name="price"]').val()
+            };
+
+            if (!lastRowData.name || !lastRowData.qty || !lastRowData.price) {
+                toastr.warning('Please fill all required fields in the last row before adding a new one.', 'Warning ⚠️');
+                return;
+            }
+
+            lastRow.find('.action-cell').html(`<i tabindex="0" class="ti ti-trash fs-5 text-danger remove-row" style="cursor: pointer;"></i>`);
+
+            let newRow = `<tr>
+                                    <td><input type="text" name="productName" class="form-control" placeholder="Item Name" required></td>
+                                    <td><input type="text" name="serial" class="form-control" placeholder="Serial"></td>
+                                    <td><input type="number" name="price" class="form-control" placeholder="Unit Price" required></td>
+                                    <td><input type="number" name="quantity" class="form-control" placeholder="Qty" required></td>
+                                    <td><input type="number" name="discount" class="form-control" placeholder="Discount"></td>
+                                    <td><input type="number" name="tax" class="form-control" placeholder="Tax %"></td>
+                                    <td><input type="text" name="subtotal" class="form-control" readonly></td>
+                                    <td class="action-cell text-center"><i tabindex="0" class="fas fa-plus-circle fs-5 text-success add-row" style="cursor: pointer;"></i></td>
+                                </tr>`;
+
+            $('#productTableBody').append(newRow);
+            $('#noDataRow').remove();
+        }
+
+        function calculateSubtotal(row) {
+            let price = parseFloat(row.find('input[name="price"]').val()) || 0;
+            let qty = parseFloat(row.find('input[name="quantity"]').val()) || 0;
+            let discount = parseFloat(row.find('input[name="discount"]').val()) || 0;
+            let tax = parseFloat(row.find('input[name="tax"]').val()) || 0;
+
+            let subtotal = (price * qty) - discount + (tax / 100) * (price * qty);
+            row.find('input[name="subtotal"]').val(subtotal.toFixed(2));
+
+            calculateTotalAmount();
+        }
+
+        function calculateTotalAmount() {
+            let totalAmount = 0;
+            $('#productTableBody tr').each(function () {
+                let subtotal = parseFloat($(this).find('input[name="subtotal"]').val()) || 0;
+                totalAmount += subtotal;
+            });
+
+            let deliveryCharge = parseFloat($('input[name="DeliveryCharge"]').val()) || 0;
+            let additionalCharges = parseFloat($('input[name="AdditionalCharges"]').val()) || 0;
+            let handlingCost = parseFloat($('input[name="HandlingCost"]').val()) || 0;
+
+            let finalTotal = totalAmount + deliveryCharge + additionalCharges + handlingCost;
+            $('#total-amount').val(finalTotal.toFixed(2));
+        }
+
+        $('#productTableBody').on('click', '.add-row', function () {
+            addProductRow();
+        });
+
+        $('#productTableBody').on('keydown', '.add-row', function (e) {
+            if (e.key === 'Enter') {
+                addProductRow();
+            }
+        });
+
+        $('#productTableBody').on('input', 'input[name="price"], input[name="quantity"], input[name="discount"], input[name="tax"]', function () {
+            calculateSubtotal($(this).closest('tr'));
+        });
+
+        $('#productTableBody').on('click', '.remove-row', function () {
+            $(this).closest('tr').remove();
+            calculateTotalAmount();
+            updateRowIcons();
+        });
+
+        $('input[name="DeliveryCharge"], input[name="AdditionalCharges"], input[name="HandlingCost"]').on('input', function () {
+            calculateTotalAmount();
+        });
+
+        function gatherOrderDetails() {
+            const orderDetails = [];
+            $('#productTableBody tr').each(function () {
+                const productName = $(this).find('input[name="productName"]').val();
+                const serialNo = $(this).find('input[name="serial"]').val();
+                const price = parseFloat($(this).find('input[name="price"]').val()) || 0;
+                const quantity = parseFloat($(this).find('input[name="quantity"]').val()) || 0;
+                const discount = parseFloat($(this).find('input[name="discount"]').val()) || 0;
+                const tax = parseFloat($(this).find('input[name="tax"]').val()) || 0;
+                const subtotal = parseFloat($(this).find('input[name="subtotal"]').val()) || 0;
+
+                if (productName && price && quantity && subtotal) {
+                    orderDetails.push({
+                        ItemName: productName,
+                        SerialNo: serialNo,
+                        UnitPrice: price,
+                        Quantity: quantity,
+                        Discount: discount,
+                        Tax: tax,
+                        Subtotal: subtotal
+                    });
+                }
+            });
+
+            $('#OrderDetailsJson').val(JSON.stringify(orderDetails));
+        }
+
+        $('form').on('submit', function () {
+            gatherOrderDetails();
+        });
+
+        let parsedOrderDetails = [];
+
+        $(document).ready(function () {
+            const orderDetailsJson = $('#OrderDetailsJson').val();
+
+            if (orderDetailsJson && orderDetailsJson.trim() !== "" && orderDetailsJson !== "[]") {
+                try {
+                    parsedOrderDetails = JSON.parse(orderDetailsJson);
+                    if (Array.isArray(parsedOrderDetails) && parsedOrderDetails.length > 0) {
+                        $('#productTableBody').empty();
+                        parsedOrderDetails.forEach((detail, index) => {
+                            let icon = index === parsedOrderDetails.length - 1
+                                ? `<i tabindex="0" class="fas fa-plus-circle fs-5 text-success add-row" style="cursor: pointer;"></i>`
+                                : `<i tabindex="0" class="ti ti-trash fs-5 text-danger remove-row" style="cursor: pointer;"></i>`;
+
+                            let newRow = `<tr>
+                                    <td><input type="text" name="productName" class="form-control" value="${detail.ItemName}" placeholder="Item Name" required></td>
+                                    <td><input type="text" name="serial" class="form-control" value="${detail.SerialNo}" placeholder="Serial"></td>
+                                    <td><input type="number" name="price" class="form-control" value="${detail.UnitPrice}" placeholder="Unit Price" required></td>
+                                    <td><input type="number" name="quantity" class="form-control" value="${detail.Quantity}" placeholder="Qty" required></td>
+                                    <td><input type="number" name="discount" class="form-control" value="${detail.Discount}" placeholder="Discount"></td>
+                                    <td><input type="number" name="tax" class="form-control" value="${detail.Tax}" placeholder="Tax %"></td>
+                                    <td><input type="text" name="subtotal" class="form-control" value="${detail.Subtotal}" readonly></td>
+                                    <td class="action-cell text-center">${icon}</td>
+                                </tr>`;
+                            $('#productTableBody').append(newRow);
+                        });
+                    }
+                } catch (error) {
+                    console.error("Failed to parse OrderDetailsJson:", error);
+                }
+            } else {
+                $('#productTableBody').html(`
+                        <tr>
+                            <td><input type="text" name="productName" class="form-control" placeholder="Item Name" required></td>
+                            <td><input type="text" name="serial" class="form-control" placeholder="Serial"></td>
+                            <td><input type="number" name="price" class="form-control" placeholder="Unit Price" required></td>
+                            <td><input type="number" name="quantity" class="form-control" placeholder="Qty" required></td>
+                            <td><input type="number" name="discount" class="form-control" placeholder="Discount"></td>
+                            <td><input type="number" name="tax" class="form-control" placeholder="Tax %"></td>
+                            <td><input type="text" name="subtotal" class="form-control" readonly></td>
+                            <td class="action-cell text-center"><i tabindex="0" class="fas fa-plus-circle fs-5 text-success add-row" style="cursor: pointer;"></i></td>
+                        </tr>
+                    `);
+            }
+        });
+
+        function updateRowIcons() {
+            $('#productTableBody tr').each(function (index) {
+                const actionCell = $(this).find('.action-cell');
+                if (index === $('#productTableBody tr').length - 1) {
+                    actionCell.html(`<i tabindex="0" class="fas fa-plus-circle fs-5 text-success add-row" style="cursor: pointer;"></i>`);
+                } else {
+                    actionCell.html(`<i tabindex="0" class="ti ti-trash fs-5 text-danger remove-row" style="cursor: pointer;"></i>`);
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,77 @@
+﻿@if (TempData["success"] != null)
+{
+    <script>
+        $(document).ready(function () {
+            toastr.options = {
+                "closeButton": true,
+                "debug": false,
+                "newestOnTop": true,
+                "progressBar": true,
+                "positionClass": "toast-top-right",
+                "preventDuplicates": false,
+                "onclick": null,
+                "showDuration": "300",
+                "hideDuration": "500",
+                "timeOut": "1500",
+                "extendedTimeOut": "500",
+                "showEasing": "swing",
+                "hideEasing": "linear",
+                "showMethod": "fadeIn", // Options: "fadeIn", "slideDown", etc.
+                "hideMethod": "fadeOut"
+            };
+
+            toastr.success('@TempData["success"]');
+        });
+    </script>
+
+}
+@if (TempData["error"] != null)
+{
+    <script>
+        $(document).ready(function () {
+            toastr.options = {
+                "closeButton": true,
+                "debug": false,
+                "newestOnTop": true,
+                "progressBar": true,
+                "positionClass": "toast-top-right",
+                "preventDuplicates": false,
+                "onclick": null,
+                "showDuration": "300",
+                "hideDuration": "500",
+                "timeOut": "1500",
+                "extendedTimeOut": "500",
+                "showEasing": "swing",
+                "hideEasing": "linear",
+                "showMethod": "fadeIn", // Options: "fadeIn", "slideDown", etc.
+                "hideMethod": "fadeOut"
+            };
+            toastr.error('@TempData["error"]');
+        });
+    </script>
+}
+@if (TempData["warning"] != null)
+{
+    <script>
+        $(document).ready(function () {
+            toastr.options = {
+                "closeButton": true,
+                "debug": false,
+                "newestOnTop": true,
+                "progressBar": true,
+                "positionClass": "toast-top-right",
+                "preventDuplicates": false,
+                "onclick": null,
+                "showDuration": "300",
+                "hideDuration": "500",
+                "timeOut": "2000",
+                "extendedTimeOut": "500",
+                "showEasing": "swing",
+                "hideEasing": "linear",
+                "showMethod": "fadeIn", // Options: "fadeIn", "slideDown", etc.
+                "hideMethod": "fadeOut"
+            };
+            toastr.warning('@TempData["warning"]');
+        });
+    </script>
+}

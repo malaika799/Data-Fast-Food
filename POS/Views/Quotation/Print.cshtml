@@ -1,0 +1,162 @@
+﻿@model POS.Models.Quotation
+@{
+    Layout = null;
+    ViewData["Title"] = "Print Quotation";
+}
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var companyName = defaultSetting?.CompanyName ?? "Your Company Name";
+    var companyAddress = defaultSetting?.Address ?? "123 Street Name, City";
+    var companyPhone = defaultSetting?.CompanyPhone ?? "+1 (000) 123-4567";
+    var companyWebsite = defaultSetting?.DevelopedBy ?? "www.yourwebsite.com";
+    var logoPath = defaultSetting?.LogoPath ?? "~/img/stockicon.png";
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$";
+}
+
+<link href="~/dist/css/style-orange.min.css" rel="stylesheet" />
+<script src="~/dist/libs/jquery/dist/jquery.min.js"></script>
+
+<!-- Main Print Section with fixed A4 dimensions -->
+<div id="print-section" style="background-color: white; width: 210mm; min-height: 297mm; margin: auto; padding: 20px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);">
+
+    <!-- Header -->
+    <div style="text-align: center; margin-bottom: 20px;">
+        <img src="@Url.Content(logoPath?.ToString() ?? "~/img/stockicon.png")" alt="Company Logo" onerror="this.src='~/img/stockicon.png';" style="max-width: 50px; margin-bottom: 10px;">
+        <h2 style="margin: 0; font-weight: bold; color: #333;" class="text-uppercase">@companyName</h2>
+        <p style="margin: 0; font-size: 12px;">@companyAddress</p>
+        <p style="margin: 0; font-size: 12px;">Phone: @companyPhone | Website: <a href="@companyWebsite" style="color: #007bff; text-decoration: none;">@companyWebsite</a></p>
+    </div>
+
+    <!-- Quotation Information -->
+    <div style="margin-bottom: 20px; font-size: 12px;">
+        <div style="display: flex; justify-content: space-between;">
+            <div>
+                <h4 style="margin: 0; font-size: 14px; font-weight: bold;" class="text-uppercase">Customer Details</h4>
+                <p style="margin: 0;"><strong>Name:</strong> @Model.Customer.Name</p>
+                <p style="margin: 0;"><strong>Phone:</strong> @Model.Customer.PhoneNumber</p>
+            </div>
+            <div style="text-align: right;">
+                <h4 style="margin: 0; font-size: 14px; font-weight: bold;" class="text-uppercase">Quotation</h4>
+                <p style="margin: 0;"><strong>ID:</strong> QN-@Model.Id</p>
+                <p style="margin: 0;"><strong>Date:</strong> @Model.QuotationDate.ToString("MM/dd/yyyy")</p>
+                @if (Model.ExpirationDate.HasValue)
+                {
+                    <p style="margin: 0;"><strong>Expiration Date:</strong> @Model.ExpirationDate.Value.ToString("MM/dd/yyyy")</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Quotation Details Table -->
+    <table class="text-uppercase" style="width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 20px;">
+        <thead>
+            <tr style="background-color: #f2f2f2; color: #333;">
+                <th style="border: 1px solid #ddd; padding: 8px; text-align: center;">#</th>
+                <th style="border: 1px solid #ddd; padding: 8px; text-align: left;">Product</th>
+                <th style="border: 1px solid #ddd; padding: 8px; text-align: center;">Quantity</th>
+                <th style="border: 1px solid #ddd; padding: 8px; text-align: right;">Unit Price</th>
+                <th style="border: 1px solid #ddd; padding: 8px; text-align: right;">Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var detail in Model.QuotationDetails.Select((value, index) => new { Value = value, Index = index }))
+            {
+                <tr>
+                    <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">@(detail.Index + 1)</td>
+                    <td style="border: 1px solid #ddd; padding: 8px;">@detail.Value.ProductName</td>
+                    <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">@detail.Value.Quantity</td>
+                    <td style="border: 1px solid #ddd; padding: 8px; text-align: right;">@currencySymbol @detail.Value.NetUnitPrice.ToString("N2")</td>
+                    <td style="border: 1px solid #ddd; padding: 8px; text-align: right;">@currencySymbol @detail.Value.Subtotal.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <!-- Bank Details and Summary Section -->
+    <div style="display: flex; justify-content: space-between; font-size: 12px; margin-top: 20px;">
+        <!-- Bank Details -->
+        <div style="width: 45%; border: 1px solid #ddd; padding: 15px; border-radius: 8px; background-color: #f9f9f9;">
+            <h4 style="margin: 0 0 10px 0; font-size: 16px; font-weight: bold; color: #333;" class="text-uppercase">Bank Details</h4>
+            <p style="margin: 5px 0; font-size: 14px;"><strong>Bank Name:</strong> @Model.BankAccount.Name</p>
+            <p style="margin: 5px 0; font-size: 14px;"><strong>Account Number:</strong> @Model.BankAccount.AccountNumber</p>
+            <p style="margin: 5px 0; font-size: 14px;"><strong>Account Holder:</strong> @Model.BankAccount.AccountHolderName</p>
+        </div>
+        <!-- Summary -->
+        <div style="width: 45%;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                <tr>
+                    <td style="border: 1px solid #ddd; padding: 8px;"><strong>Subtotal:</strong></td>
+                    <td style="border: 1px solid #ddd; padding: 8px; text-align: right;">@currencySymbol @Model.QuotationDetails.Sum(x => x.Subtotal).ToString("N2")</td>
+                </tr>
+                <tr>
+                    <td style="border: 1px solid #ddd; padding: 8px;"><strong>Tax %:</strong></td>
+                    <td style="border: 1px solid #ddd; padding: 8px; text-align: right;">@Model.OrderTax.ToString("N2")%</td>
+                </tr>
+                <tr>
+                    <td style="border: 1px solid #ddd; padding: 8px;"><strong>Discount:</strong></td>
+                    <td style="border: 1px solid #ddd; padding: 8px; text-align: right;">@currencySymbol @Model.Discount.ToString("N2")</td>
+                </tr>
+                <tr>
+                    <td style="border: 1px solid #ddd; padding: 8px;"><strong>Shipping:</strong></td>
+                    <td style="border: 1px solid #ddd; padding: 8px; text-align: right;">@currencySymbol @Model.ShippingCost.ToString("N2")</td>
+                </tr>
+                <tr>
+                    <td style="border: 1px solid #ddd; padding: 8px;"><strong>Total:</strong></td>
+                    <td style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold;">@currencySymbol @Model.TotalCost.ToString("N2")</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Note))
+    {
+        <div style="margin-top: 15px; padding: 10px; border: 1px solid #007bff; border-radius: 5px; background-color: #eef7ff;">
+            <p style="margin: 0; font-size: 14px; color: #007bff;"><strong>Note:</strong> @Model.Note</p>
+        </div>
+    }
+
+    <!-- Footer -->
+    <div style="text-align: center; margin-top: 20px; font-size: 11px; color: #555;">
+        <p class="text-uppercase">Thank you for choosing <a href="#">@companyName</a></p>
+    </div>
+</div>
+
+<!-- JavaScript to auto-print and close the window after printing -->
+<script>
+    window.addEventListener('load', function () {
+        // Trigger the print dialog as soon as the page loads.
+        window.print();
+    });
+
+    window.onafterprint = function () {
+        // Close the window (this works best if the window was opened via script)
+        window.close();
+    };
+</script>
+
+<!-- CSS Styles for A4 Printing and Print-Only Adjustments -->
+<style>
+    /* Set the printed page to A4 size with proper margins */
+    @@page {
+        size: A4;
+        margin: 20mm;
+    }
+    
+    @@media print {
+        body {
+            margin: 0;
+            padding: 0;
+        }
+        #print-section {
+            width: 100%;
+            box-shadow: none;
+            margin: 0;
+            font-size: 12px;
+        }
+        .btn, .no-print {
+            display: none;
+        }
+    }
+</style>

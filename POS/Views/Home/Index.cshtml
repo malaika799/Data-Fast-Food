@@ -1,0 +1,13 @@
+﻿@using Microsoft.AspNetCore.Identity;
+@model SalesOverviewViewModel
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var logoPath = defaultSetting?.LogoPath ?? "~/img/stockicon.png";
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="d-flex justify-content-center align-items-center" style="height: 80vh;">
+    <img src="@Url.Content(logoPath)" alt="Company Logo" class="img-fluid" style="max-height: 200px;" />
+</div>

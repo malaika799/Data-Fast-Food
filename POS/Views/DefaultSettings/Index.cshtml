@@ -1,0 +1,294 @@
+﻿@model DefaultSetting
+<partial name="_Notification" />
+@{
+    ViewData["Title"] ="Default Settings";
+}
+
+<div class="card bg-light-info shadow-none position-relative overflow-hidden">
+    <div class="card-body px-4 py-3">
+        <div class="row align-items-center">
+            <div class="col-9">
+                <h4 class="fw-semibold mb-4">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="Settings" asp-action="Index">Settings</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+                    </ol>
+                </nav>
+            </div>
+            <div class="col-3">
+                <div class="text-center mb-n5">
+                    <img src="~/dist/images/breadcrumb/ChatBc.png" alt="" class="img-fluid mb-n4">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upsert Settings Form -->
+<form asp-action="Index" method="post" enctype="multipart/form-data">
+    <div class="card mt-4 border border-secondary rounded">
+        <div class="card-body p-4">
+            <div class="row">
+
+                <div class="col-sm-6 col-md-6 mb-3">
+                    <label asp-for="CurrencyId" class="control-label mb-2">Currency</label>
+                    <select asp-for="CurrencyId" class="form-select select2-dropdown" id="CurrencyId" style="width: 100%;" required>
+                    </select>
+                    <span asp-validation-for="CurrencyId" class="text-danger"></span>
+                </div>
+
+                <!-- Default Email Input -->
+                <div class="col-sm-6 col-md-6 mb-3">
+                    <label asp-for="DefaultEmail" class="control-label mb-2"></label>
+                    <input asp-for="DefaultEmail" class="form-control" />
+                    <span asp-validation-for="DefaultEmail" class="text-danger"></span>
+                </div>
+
+                <!-- Company Name Input -->
+                <div class="col-sm-6 col-md-6 mb-3">
+                    <label asp-for="CompanyName" class="control-label mb-2"></label>
+                    <input asp-for="CompanyName" class="form-control" />
+                    <span asp-validation-for="CompanyName" class="text-danger"></span>
+                </div>
+
+                <!-- Company Phone Input -->
+                <div class="col-sm-6 col-md-6 mb-3">
+                    <label asp-for="CompanyPhone" class="control-label mb-2"></label>
+                    <input asp-for="CompanyPhone" class="form-control" />
+                    <span asp-validation-for="CompanyPhone" class="text-danger"></span>
+                </div>
+
+                <!-- Company Phone Input -->
+                <div class="col-sm-6 col-md-6 mb-3">
+                    <label asp-for="SecondaryPhone" class="control-label mb-2"></label>
+                    <input asp-for="SecondaryPhone" class="form-control" />
+                    <span asp-validation-for="SecondaryPhone" class="text-danger"></span>
+                </div>
+
+                <div class="col-sm-6 col-md-6 mb-3">
+                    <label asp-for="CustomerId" class="control-label mb-2">Customer</label>
+                    <select asp-for="CustomerId" class="form-select select2-dropdown" id="CustomerId" style="width: 100%;" required>
+                    </select>
+                    <span asp-validation-for="CustomerId" class="text-danger"></span>
+                </div>
+
+
+                <!-- Country Input -->
+                <div class="col-sm-6 col-md-6 mb-3">
+                    <label asp-for="Country" class="control-label mb-2"></label>
+                    <input asp-for="Country" class="form-control" />
+                    <span asp-validation-for="Country" class="text-danger"></span>
+                </div>
+                
+                <!-- State Input -->
+                <div class="col-sm-6 col-md-6 mb-3">
+                    <label asp-for="City" class="control-label mb-2"></label>
+                    <input asp-for="City" class="form-control" />
+                    <span asp-validation-for="City" class="text-danger"></span>
+                </div>
+
+                <!-- State Input -->
+                <div class="col-sm-6 col-md-6 mb-3">
+                    <label asp-for="State" class="control-label mb-2"></label>
+                    <input asp-for="State" class="form-control" />
+                    <span asp-validation-for="State" class="text-danger"></span>
+                </div>
+
+                <!-- State Input -->
+                <div class="col-sm-6 col-md-6 mb-3">
+                    <label asp-for="PostalCode" class="control-label mb-2"></label>
+                    <input asp-for="PostalCode" class="form-control" />
+                    <span asp-validation-for="PostalCode" class="text-danger"></span>
+                </div>
+
+                <!-- Company Developed Input -->
+                <div class="col-sm-6 col-md-6 mb-3">
+                    <label asp-for="DevelopedBy" class="control-label mb-2"></label>
+                    <input asp-for="DevelopedBy" class="form-control" />
+                    <span asp-validation-for="DevelopedBy" class="text-danger"></span>
+                </div>
+
+                <!-- State Input -->
+                <div class="col-sm-12 col-md-12 mb-3">
+                    <label asp-for="Address" class="control-label mb-2"></label>
+                    <textarea asp-for="Address" class="form-control" rows="5"></textarea>
+                    <span asp-validation-for="Address" class="text-danger"></span>
+                </div>
+
+                <!-- Hidden field to retain existing logo path -->
+                <input type="hidden" id="ExistingLogoPath" name="ExistingLogoPath" value="@Model.LogoPath" />
+
+                <!-- Image Upload Field -->
+                <div class="col-md-4 mb-3">
+                    <label asp-for="LogoPath" class="form-label fw-semibold">Logo</label>
+                    <input asp-for="LogoPath" type="file" class="form-control" id="ProductImage" name="ProductImage" accept="image/*" onchange="previewImage(event)" />
+                    <small class="text-muted">Max file size: 1MB. Supported formats: JPG, PNG, GIF.</small>
+                </div>
+
+                <!-- Image Preview Section -->
+                <div class="col-md-12 mb-3">
+                    <div id="imagePreviewContainer" class="image-preview-container position-relative">
+                        <!-- Show existing image if available -->
+                        <img id="imagePreview" src="@Url.Content(string.IsNullOrEmpty(Model.LogoPath) ? "~/images/products/default.jpg" : Model.LogoPath)" alt="Image Preview" class="image-preview" style="display: block;" />
+                        <span asp-validation-for="LogoPath" class="text-danger"></span>
+                    </div>
+                </div>
+
+
+            </div>
+
+            <!-- Submit and Cancel Buttons -->
+            <div class="d-flex justify-content-end gap-3 mt-4">
+                <button type="submit" class="btn btn-primary">Submit</button>
+               @* <a asp-controller="Settings" asp-action="Index" class="btn btn-light-danger text-danger">Cancel</a>*@
+            </div>
+
+        </div>
+    </div>
+</form>
+<!-- Country and image Code -->
+<script>
+    function previewImage(event) {
+        const file = event.target.files[0];
+        const imgElement = document.getElementById('imagePreview');
+        const inputElement = document.getElementById('ProductImage');  // Input field
+        const defaultImagePath = "@Model.LogoPath";  // Your existing logo path or default
+
+        if (file) {
+            // Check file size limit
+            if (file.size > 1048576) {  // 1MB = 1048576 bytes
+                toastr.error("File size exceeds 1MB, showing default image.");
+                imgElement.src = defaultImagePath;  // Keep default image
+                imgElement.style.display = 'block';
+                inputElement.value = '';  // Reset the input field
+            } else {
+                const reader = new FileReader();
+                reader.onload = function () {
+                    imgElement.src = reader.result;  // Set the uploaded image preview
+                    imgElement.style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            }
+        } else {
+            // If no file is selected, keep the existing image (logo)
+            imgElement.src = defaultImagePath;
+        }
+    }
+</script>
+<!-- Customer Dropdown Code -->
+<script>
+    $(document).ready(function () {
+        // Initialize Select2 for Customer Dropdown
+        $('#CustomerId').select2({
+            placeholder: 'Select a Default Customer',
+            allowClear: false,
+            dropdownAutoWidth: true,
+            width: '100%', // Ensure it takes full width
+            minimumInputLength: 0,
+            ajax: {
+                url: '/api/customers', // API endpoint for customers
+                dataType: 'json',
+                delay: 250, // Debounce time
+                data: function (params) {
+                    return {
+                        q: params.term, // Search term
+                        page: params.page || 1 // Pagination
+                    };
+                },
+                processResults: function (data, params) {
+                    params.page = params.page || 1;
+                    return {
+                        results: data.items.map(function (customer) {
+                            return { id: customer.id, text: customer.name };
+                        }),
+                        pagination: {
+                            more: data.hasMore
+                        }
+                    };
+                },
+                cache: true
+            }
+        });
+
+        // Set the default customer
+        var defaultCustomerId = "@ViewData["DefaultCustomerID"]";
+        var defaultCustomerName = "@ViewData["DefaultCustomerName"]";
+        if (defaultCustomerId && defaultCustomerName) {
+            let defaultOption = new Option(defaultCustomerName, defaultCustomerId, true, true);
+            $('#CustomerId').append(defaultOption).trigger('change'); // Trigger change event to update Select2
+        }
+    });
+</script>
+<!-- Currecny Dropdown Code -->
+<script>
+    $(document).ready(function () {
+        // Initialize Select2 for Currency Dropdown
+        $('#CurrencyId').select2({
+            placeholder: 'Select a Default Currency',
+            allowClear: false,
+            dropdownAutoWidth: true,
+            width: '100%',
+            minimumInputLength: 0,
+            ajax: {
+                url: '/api/currency', // API endpoint for fetching currencies
+                dataType: 'json',
+                delay: 250,
+                data: function (params) {
+                    return {
+                        q: params.term, // Search term
+                        page: params.page || 1 // Pagination
+                    };
+                },
+                processResults: function (data, params) {
+                    params.page = params.page || 1;
+                    return {
+                        results: data.items.map(function (currency) {
+                            return {
+                                id: currency.id,
+                                text: `${currency.name} (${currency.symbol})` // Use plain text here
+                            };
+                        }),
+                        pagination: {
+                            more: data.hasMore
+                        }
+                    };
+                },
+                cache: true
+            }
+        });
+
+        // Set the default currency
+        var defaultCurrencyId = "@ViewData["DefaultCurrencyID"]";
+        var defaultCurrencyName = "@Html.Raw(ViewData["DefaultCurrencyName"])"; // Use Html.Raw to avoid encoding
+        if (defaultCurrencyId && defaultCurrencyName) {
+            let defaultOption = new Option(defaultCurrencyName, defaultCurrencyId, true, true);
+            $('#CurrencyId').append(defaultOption).trigger('change');
+        }
+
+    });
+</script>
+<!-- CSS for Image Preview Container and Remove Icon -->
+<style>
+    .image-preview-container {
+        width: 100px;
+        height: 100px;
+        border: 2px dashed #ddd;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        position: relative;
+        margin-top: 10px;
+    }
+
+    .image-preview {
+        max-width: 100%;
+        max-height: 100%;
+        display: none;
+        border-radius: 5px;
+    }
+</style>
+

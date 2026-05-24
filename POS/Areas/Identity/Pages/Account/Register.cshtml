@@ -1,0 +1,211 @@
+﻿@page "{userId?}"
+@model POS.Areas.Identity.Pages.Account.RegisterModel
+@{
+    ViewData["Title"] = Model.Input?.Id == null ? "Add New User" : "Edit User";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var defaultImageUrl = Url.Content("~/images/products/default.jpg");
+}
+
+<partial name="_Notification" />
+
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-2">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-area="Identity" asp-page="/Account/RegisterList">Users</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">Index</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a asp-area="Identity" asp-page="/Account/RegisterList" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <span class="icon-item-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 width="24" height="24" viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="2" stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 class="icon icon-tabler icons-tabler-outline icon-tabler-list-details">
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                                <path d="M13 5h8"></path>
+                                <path d="M13 9h5"></path>
+                                <path d="M13 15h8"></path>
+                                <path d="M13 19h5"></path>
+                                <path d="M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                                <path d="M3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                            </svg>
+                        </span>
+                    </span>
+                    User List
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Registration/Update Form -->
+<div class="card mt-4 border border-secondary rounded">
+    <div class="card-body">
+        <form enctype="multipart/form-data" asp-route-returnUrl="@Model.ReturnUrl" method="post" id="registerForm">
+            <input type="hidden" asp-for="Input.Id" />
+            <div class="row mb-3">
+                <!-- Basic Information -->
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.FirstName" class="form-label">First Name</label>
+                    <input asp-for="Input.FirstName" class="form-control" placeholder="Enter first name" />
+                    <span asp-validation-for="Input.FirstName" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.LastName" class="form-label">Last Name</label>
+                    <input asp-for="Input.LastName" class="form-control" placeholder="Enter last name" />
+                    <span asp-validation-for="Input.LastName" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.Email" class="form-label">Email</label>
+                    <input asp-for="Input.Email" class="form-control" placeholder="Enter email address" />
+                    <span asp-validation-for="Input.Email" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.MobileNumber" class="form-label">Mobile Number</label>
+                    <input asp-for="Input.MobileNumber" class="form-control" placeholder="Enter mobile number" />
+                    <span asp-validation-for="Input.MobileNumber" class="text-danger"></span>
+                </div>
+
+                <!-- Role Selection -->
+                <div class="col-md-12 mb-3">
+                    <label class="form-label">Role</label>
+                    <!-- Single selection -->
+                    <select asp-for="Input.SelectedRole" class="form-select" asp-items="Model.AllRoles"></select>
+                    <span asp-validation-for="Input.SelectedRole" class="text-danger"></span>
+                </div>
+
+                <!-- Guarantor Information -->
+                <div class="col-12 mb-3">
+                    <h5>Guarantor Information</h5>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.GuarantorName" class="form-label">Guarantor Name</label>
+                    <input asp-for="Input.GuarantorName" class="form-control" placeholder="Enter guarantor's full name" />
+                    <span asp-validation-for="Input.GuarantorName" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.GuarantorPhoneNumber" class="form-label">Guarantor Phone Number</label>
+                    <input asp-for="Input.GuarantorPhoneNumber" class="form-control" placeholder="Enter guarantor's phone number" />
+                    <span asp-validation-for="Input.GuarantorPhoneNumber" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.GuarantorAddress" class="form-label">Guarantor Address</label>
+                    <input asp-for="Input.GuarantorAddress" class="form-control" placeholder="Enter guarantor's address" />
+                    <span asp-validation-for="Input.GuarantorAddress" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.GuarantorIDCARD" class="form-label">Guarantor ID Card</label>
+                    <input asp-for="Input.GuarantorIDCARD" class="form-control" placeholder="Enter guarantor's ID card number" />
+                    <span asp-validation-for="Input.GuarantorIDCARD" class="text-danger"></span>
+                </div>
+
+                <!-- Image Upload Fields -->
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.ProfileImageFile" class="form-label">Profile Image</label>
+                    <input asp-for="Input.ProfileImageFile" class="form-control" type="file" accept="image/*" id="profileImage" />
+                    <small class="form-text text-muted">Choose a profile image (Max 1MB).</small>
+                    <span asp-validation-for="Input.ProfileImageFile" class="text-danger"></span>
+                    <img id="profileImagePreview"
+                         src="@(string.IsNullOrEmpty(Model.Input?.ImageUrl) ? defaultImageUrl : Url.Content(Model.Input.ImageUrl))"
+                         alt="Profile Image Preview"
+                         style="width:200px; height:200px; object-fit:cover; margin-top:10px; display:block;" />
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.IDCardImageFile" class="form-label">Guarantor ID Card Image</label>
+                    <input asp-for="Input.IDCardImageFile" class="form-control" type="file" accept="image/*" id="idCardImage" />
+                    <small class="form-text text-muted">Upload the guarantor's ID card image (Max 1MB).</small>
+                    <span asp-validation-for="Input.IDCardImageFile" class="text-danger"></span>
+                    <img id="idCardImagePreview"
+                         src="@(string.IsNullOrEmpty(Model.Input?.IDCardUrl) ? defaultImageUrl : Url.Content(Model.Input.IDCardUrl))"
+                         alt="ID Card Image Preview"
+                         style="width:200px; height:200px; object-fit:cover; margin-top:10px; display:block;" />
+                </div>
+
+                <!-- Password Fields -->
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.Password" class="form-label">Password</label>
+                    <input asp-for="Input.Password" class="form-control" type="password" placeholder="Enter password" />
+                    <span asp-validation-for="Input.Password" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Input.ConfirmPassword" class="form-label">Confirm Password</label>
+                    <input asp-for="Input.ConfirmPassword" class="form-control" type="password" placeholder="Confirm password" />
+                    <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
+                </div> 
+            </div>
+
+            @if (Model.Input?.Id == null)
+            {
+                <button type="submit" class="btn btn-primary w-100">Register</button>
+            }
+            else
+            {
+                <button type="submit" class="btn btn-primary w-100">Update</button>
+            }
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Configure Toastr options
+        toastr.options = {
+            "closeButton": true,
+            "progressBar": true,
+            "positionClass": "toast-top-right",
+            "timeOut": "5000"
+        };
+
+        @if (TempData["success"] != null)
+        {
+            <text>
+                toastr.success("@TempData["success"]");
+            </text>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <text>
+                toastr.error("@TempData["ErrorMessage"]");
+            </text>
+        }
+
+            // Function to preview image and validate file size (max 1MB)
+            function previewImage(input, previewId) {
+                if (input.files && input.files[0]) {
+                    var file = input.files[0];
+                    if (file.size > 1048576) { // 1MB in bytes
+                        toastr.error("File size must be 1MB or less.");
+                        input.value = "";
+                        document.getElementById(previewId).src = "@defaultImageUrl";
+                        return;
+                    }
+                    var reader = new FileReader();
+                    reader.onload = function (e) {
+                        document.getElementById(previewId).src = e.target.result;
+                    }
+                    reader.readAsDataURL(file);
+                }
+            }
+
+        // Attach change events to file inputs
+        document.getElementById("profileImage").addEventListener("change", function () {
+            previewImage(this, "profileImagePreview");
+        });
+        document.getElementById("idCardImage").addEventListener("change", function () {
+            previewImage(this, "idCardImagePreview");
+        });
+    </script>
+}

@@ -1,0 +1,246 @@
+﻿@model POS.ViewModels.UserViewModel
+@{
+    ViewData["Title"] = string.IsNullOrEmpty(Model.Id) ? "Add New User" : "Edit User";
+    /* Shared default image path (also used in controller) */
+    var defaultImage = Url.Content("~/images/products/default.jpg");
+    var isNew = string.IsNullOrEmpty(Model.Id);      // handy flag
+}
+
+<partial name="_Notification" />
+
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+        <h4 class="mb-0">@ViewData["Title"]</h4>
+        <a asp-controller="Users" asp-action="Index" class="btn btn-outline-primary">
+            <i class="ti ti-list-details me-1"></i> User List
+        </a>
+    </div>
+
+    <div class="card-body">
+        <form asp-action="Upsert" method="post"
+              enctype="multipart/form-data"
+              class="needs-validation" novalidate>
+            @Html.AntiForgeryToken()
+
+            @* Hidden Id on edit *@
+            @if (!isNew)
+            {
+                <input type="hidden" asp-for="Id" />
+            }
+
+            <!-- Validation summary -->
+            <div asp-validation-summary="All"
+                 class="alert alert-danger d-none" id="validationSummary"></div>
+
+            <div class="row g-3">
+                <!-- ═════════════════ Personal Details ═════════════════ -->
+                <div class="col-md-6">
+                    <label asp-for="FirstName" class="form-label fw-semibold">
+                        @Html.DisplayNameFor(m => m.FirstName)
+                        <span class="text-danger">*</span>
+                    </label>
+                    <input asp-for="FirstName" class="form-control" required />
+                    <span asp-validation-for="FirstName" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="LastName" class="form-label fw-semibold">
+                        @Html.DisplayNameFor(m => m.LastName)
+                        <span class="text-danger">*</span>
+                    </label>
+                    <input asp-for="LastName" class="form-control" required />
+                    <span asp-validation-for="LastName" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label fw-semibold">
+                        @Html.DisplayNameFor(m => m.Email)
+                        <span class="text-danger">*</span>
+                    </label>
+                    <input asp-for="Email" class="form-control" required />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="MobileNumber" class="form-label fw-semibold">
+                        @Html.DisplayNameFor(m => m.MobileNumber)
+                        <span class="text-danger">*</span>
+                    </label>
+                    <input asp-for="MobileNumber" class="form-control" required />
+                    <span asp-validation-for="MobileNumber" class="text-danger small"></span>
+                </div>
+
+                <!-- ═════════════════ Role ═════════════════ -->
+                <div class="col-12">
+                    <label asp-for="SelectedRole" class="form-label fw-semibold">
+                        Role <span class="text-danger">*</span>
+                    </label>
+                    <select asp-for="SelectedRole"
+                            asp-items="Model.AllRoles"
+                            class="form-select" required>
+                        <option value="">-- Select Role --</option>
+                    </select>
+                    <span asp-validation-for="SelectedRole" class="text-danger small"></span>
+                </div>
+
+                <!-- ═════════════════ Guarantor Information ═════════════════ -->
+                <div class="col-12">
+                    <h5 class="border-bottom mt-3 pb-1">Guarantor Information</h5>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="GuarantorName" class="form-label fw-semibold">
+                        @Html.DisplayNameFor(m => m.GuarantorName)
+                    </label>
+                    <input asp-for="GuarantorName" class="form-control" />
+                    <span asp-validation-for="GuarantorName" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="GuarantorPhoneNumber" class="form-label fw-semibold">
+                        @Html.DisplayNameFor(m => m.GuarantorPhoneNumber)
+                    </label>
+                    <input asp-for="GuarantorPhoneNumber" class="form-control" />
+                    <span asp-validation-for="GuarantorPhoneNumber" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="GuarantorAddress" class="form-label fw-semibold">
+                        @Html.DisplayNameFor(m => m.GuarantorAddress)
+                    </label>
+                    <input asp-for="GuarantorAddress" class="form-control" />
+                    <span asp-validation-for="GuarantorAddress" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="GuarantorIDCARD" class="form-label fw-semibold">
+                        @Html.DisplayNameFor(m => m.GuarantorIDCARD)
+                    </label>
+                    <input asp-for="GuarantorIDCARD" class="form-control" />
+                    <span asp-validation-for="GuarantorIDCARD" class="text-danger small"></span>
+                </div>
+
+                <!-- ═════════════════ Image Uploads ═════════════════ -->
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold d-block">Profile Image</label>
+                    <input asp-for="ProfileImageFile"
+                           id="ProfileImageFile"
+                           type="file"
+                           accept="image/*"
+                           class="form-control" />
+                    <img id="profilePreview"
+                         src="@(string.IsNullOrEmpty(Model.ImageUrl) ? defaultImage : Url.Content(Model.ImageUrl))"
+                         class="rounded border mt-2"
+                         style="width:200px;height:200px;object-fit:cover;" />
+                    <span asp-validation-for="ProfileImageFile" class="text-danger small d-block"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold d-block">ID Card Image</label>
+                    <input asp-for="IDCardImageFile"
+                           id="IDCardImageFile"
+                           type="file"
+                           accept="image/*"
+                           class="form-control" />
+                    <img id="idCardPreview"
+                         src="@(string.IsNullOrEmpty(Model.IDCardUrl) ? defaultImage : Url.Content(Model.IDCardUrl))"
+                         class="rounded border mt-2"
+                         style="width:200px;height:200px;object-fit:cover;" />
+                    <span asp-validation-for="IDCardImageFile" class="text-danger small d-block"></span>
+                </div>
+
+                <!-- ═════════════════ Passwords ═════════════════ -->
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">
+                        @Html.DisplayNameFor(m => m.Password)
+                        @if (isNew)
+                        {
+                            <span class="text-danger">*</span>
+                        }
+                    </label>
+
+                    @if (isNew)
+                    {
+                        <input asp-for="Password" type="password" class="form-control" required />
+                    }
+                    else
+                    {
+                        <input asp-for="Password" type="password" class="form-control" />
+                    }
+
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">
+                        @Html.DisplayNameFor(m => m.ConfirmPassword)
+                        @if (isNew)
+                        {
+                            <span class="text-danger">*</span>
+                        }
+                    </label>
+
+                    @if (isNew)
+                    {
+                        <input asp-for="ConfirmPassword" type="password" class="form-control" required />
+                    }
+                    else
+                    {
+                        <input asp-for="ConfirmPassword" type="password" class="form-control" />
+                    }
+
+                    <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 mt-4">
+                <i class="ti @(isNew ? "ti-user-plus" : "ti-user-check") me-1"></i>
+                @(isNew ? "Register" : "Update")
+            </button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (function () {
+            "use strict";
+            const maxSize = 1048576; // 1 MB
+
+            function preview(input, imgId) {
+                if (!input.files || !input.files[0]) return;
+                const file = input.files[0];
+                if (file.size > maxSize) {
+                    toastr.error("Maximum allowed size is 1 MB.", "File too large");
+                    input.value = "";
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = e => document.getElementById(imgId).src = e.target.result;
+                reader.readAsDataURL(file);
+            }
+
+            document.getElementById("ProfileImageFile")
+                .addEventListener("change", function () { preview(this, "profilePreview"); });
+
+            document.getElementById("IDCardImageFile")
+                .addEventListener("change", function () { preview(this, "idCardPreview"); });
+
+            /* Bootstrap client-side validation */
+            const forms = document.querySelectorAll(".needs-validation");
+            Array.from(forms).forEach(form => {
+                form.addEventListener("submit", function (event) {
+                    if (!form.checkValidity()) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        document.getElementById("validationSummary")
+                            .classList.remove("d-none");
+                    }
+                    form.classList.add("was-validated");
+                }, false);
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,120 @@
+﻿@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var logoPath = defaultSetting?.LogoPath ?? "~/img/stockicon.png";
+    var companyName = defaultSetting?.CompanyName ?? "OBEJOR COMPUTERS";
+    var companyAddress = defaultSetting?.Address ?? "123 Your Street";
+    var companyPhone = defaultSetting?.CompanyPhone ?? "+923254159372";
+    var SecondaryPhone = defaultSetting?.SecondaryPhone ?? "+923254159372";
+    var companyWebsite = defaultSetting?.DevelopedBy ?? "DynSof";
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$";
+}
+@model POS.ViewModels.ThermalInvoiceViewModel
+@{
+    Layout = "~/Views/Shared/_LayoutPOS.cshtml";
+    ViewData["Title"] = "POS | Point of Sale";
+}
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thermal Invoice</title>
+</head>
+<body style="font-family: Arial, sans-serif; font-size: 0.65rem; margin: 0; padding: 0;">
+    <div style="width: 80mm; margin: auto;  padding: 8px; border-radius: 8px; background-color: white;">
+        <!-- Header Section -->
+        <div style="text-align: center; margin-bottom: 8px;">
+            <img src="@Url.Content(logoPath)" alt="Company Logo" style="height: 100px;width: 105px;margin-top: -10px;">
+            @*<h4 style="margin: 0; font-size: 0.85rem; font-weight: bold; color: #ff5722;">@companyName</h4>*@
+            <p style="margin: 0; font-size: 0.65rem; color: black; font-weight: bold; text-transform: uppercase;">@companyAddress</p>
+            <p style="margin: 0; font-size: 0.65rem; color: black; font-weight: bold;">Phone: @companyPhone | @SecondaryPhone</p>
+            @*<img id="invoiceBarcode" src="https://barcode.tec-it.com/barcode.ashx?data=POS-@Model.SaleID&code=Code128&dpi=96" alt="Barcode" style="height: 40px; margin-top: 5px;">*@
+            <img src='@Url.Action("Barcode", "POS", new { text = $"POS-{Model.SaleID}", h = 40 })'
+                 alt='Barcode'
+                 style='height:40px;margin-top:5px;' />
+        </div>
+
+        <!-- Invoice Details Section -->
+        <div style="margin-bottom: 8px;">
+            <p style="margin: 0; font-size: 0.7rem; color: black; font-weight: bold;"><strong>Date:</strong> <span style="float: right;">@Model.SaleDate.ToString("yyyy-MM-dd HH:mm:ss")</span></p>
+            @if(Model.TableNumber=="Delivery")
+            {
+                <p style="margin: 0; font-size: 0.7rem;color: black; font-weight: bold;"><strong>Order Type:</strong> <span style="float: right; text-transform: uppercase;">@Model.TableNumber</span></p>
+                <p style="margin: 0; font-size: 0.7rem; color: black; font-weight: bold;"><strong>Customer:</strong> <span style="float: right; text-transform: uppercase;">@Model.CustomerName</span></p>
+                <p style="margin: 0; font-size: 0.7rem; color: black; font-weight: bold;"><strong>Phone:</strong> <span style="float: right; text-transform: uppercase;">@Model.PhoneNumber</span></p>
+                <p style="margin: 0; font-size: 0.7rem; color: black; font-weight: bold;"><strong>Address:</strong> <span style="float: right; text-transform: uppercase;">@Model.Address</span></p>
+            }
+            else
+            {
+                 <p style="margin: 0; font-size: 0.7rem; color: black; font-weight: bold;"><strong>Order Type:</strong> <span style="float: right; text-transform: uppercase;">@Model.CustomerName</span></p>
+                 <p style="margin: 0; font-size: 0.7rem; color: black; font-weight: bold;"><strong>Table No:</strong> <span style="float: right;">@Model.TableNumber</span></p>
+            }
+           
+        </div>
+
+        <!-- Product Table -->
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.65rem;">
+            <thead>
+                <tr>
+                    <th style="background-color: black; color: white; font-weight: bold; padding: 4px; text-align: left; border: 1px solid #000; text-transform: uppercase;">Items</th>
+                    <th style="background-color: black; color: white; font-weight: bold; padding: 4px; text-align: center; border: 1px solid #000; text-transform: uppercase;">Qty</th>
+                    <th style="background-color: black; color: white; font-weight: bold; padding: 4px; text-align: center; border: 1px solid #000; text-transform: uppercase;" >Price</th>
+                    <th style="background-color: black; color: white; font-weight: bold; padding: 4px; text-align: right; border: 1px solid #000; text-transform: uppercase;">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody style="color: black;">
+                @foreach (var item in Model.CartItems)
+                {
+                    <tr style="border-left: 1px solid #000; border-right: 1px solid #000; border-bottom: 1px solid #000;">
+                        <td style="padding: 3px; font-weight: bold; text-transform: uppercase;">@item.ProductName</td>
+                        <td style="padding: 3px; font-weight: bold; text-align: center;">@(item.Quantity % 1 == 0 ? item.Quantity.ToString("0") : item.Quantity.ToString("0.0"))</td>
+                        <td style="padding: 3px; font-weight: bold; text-align: center;">@currencySymbol@item.Price.ToString("F1")</td>
+                        <td style="padding: 3px; font-weight: bold; text-align: right;">@currencySymbol@item.SubTotal.ToString("F1")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <!-- Summary Section -->
+        <div style="margin-top: 8px; padding: 5px; border: 1px solid black; border-radius: 5px; font-size: 0.7rem; color: black;font-weight: bold;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                <span class="text-transform: uppercase;"><strong>SUBTOTAL:</strong></span>
+                <span>@currencySymbol@Model.Subtotal.ToString("F2")</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                <span class="text-transform: uppercase;"><strong>TAX %:</strong></span>
+                <span>@(Model.Tax % 1 == 0 ? Model.Tax.ToString("0") : Model.Tax.ToString("0.0"))</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                <span class="text-transform: uppercase;"><strong>DISCOUNT:</strong></span>
+                <span>@currencySymbol@Model.Discount.ToString("F2")</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; border-top: 1px solid black; padding-top: 4px;">
+                <span style="font-weight: bold; color: #000; text-transform: uppercase;">Total:</span>
+                <span style="font-weight: bold; color: #000;">@currencySymbol@Model.Total.ToString("F2")</span>
+            </div>
+        </div>
+
+
+        <!-- Footer Section -->
+        <div style="text-align: center; margin-top: 8px; font-size: 0.65rem; color: black;font-weight: bold;">
+            <p style="margin: 0; text-transform: uppercase;">Thank you for choosing <strong style="color:#ff5722;">@companyName</strong>!</p>
+            <p style="margin: 0; text-transform: uppercase;">Powered by <strong style="color:#4caf50;">@companyWebsite</strong></p>
+        </div>
+    </div>
+
+    <script>
+        // Automatically trigger the print dialog on page load and close the tab afterward
+        window.onload = function () {
+            window.print();
+            window.onafterprint = function () {
+                window.close();
+            };
+        };
+    </script>
+
+</body>
+</html>

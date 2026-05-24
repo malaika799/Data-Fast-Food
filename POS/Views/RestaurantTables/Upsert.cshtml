@@ -1,0 +1,93 @@
+﻿@model POS.Models.RestaurantTable
+<partial name="_Notification" />
+
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Add New Table" : "Edit Table";
+}
+
+<!-- Page Header -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-4">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none"
+                               asp-controller="RestaurantTables" asp-action="Index">Tables</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a asp-controller="RestaurantTables" asp-action="Index"
+                   class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <!-- list-details icon -->
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                             viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                             class="icon icon-tabler-outline icon-tabler-list-details">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                            <path d="M13 5h8M13 9h5M13 15h8M13 19h5" />
+                            <rect x="3" y="4" width="6" height="6" rx="1" />
+                            <rect x="3" y="14" width="6" height="6" rx="1" />
+                        </svg>
+                    </span>
+                    Table List
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form asp-action="Upsert" method="post">
+    <div class="card mt-4 border border-secondary rounded">
+        <div class="card-body p-4">
+            @* Hidden Id for edit *@
+            <input asp-for="Id" type="hidden" />
+
+            <div class="row">
+                <!-- Table Number -->
+                <div class="col-md-6 mb-3">
+                    <label asp-for="TableNumber" class="control-label mb-2"></label>
+                    <input asp-for="TableNumber" class="form-control" maxlength="50" />
+                    <span asp-validation-for="TableNumber" class="text-danger"></span>
+                </div>
+
+                <!-- Capacity -->
+                <div class="col-md-3 mb-3">
+                    <label asp-for="Capacity" class="control-label mb-2"></label>
+                    <input asp-for="Capacity" class="form-control" type="number" min="1" />
+                    <span asp-validation-for="Capacity" class="text-danger"></span>
+                </div>
+
+                <!-- Status -->
+                <div class="col-md-3 mb-3">
+                    <label asp-for="Status" class="control-label mb-2"></label>
+                    <select asp-for="Status" class="form-select">
+                        <option value="">-- Select Status --</option>
+                        <option>Available</option>
+                        <option>Occupied</option>
+                        <option>Reserved</option>
+                        <option>Cleaning</option>
+                    </select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                </div>
+            </div>
+
+            <!-- Submit / Cancel -->
+            <div class="d-flex justify-content-end gap-3 mt-4">
+                <button type="submit" class="btn btn-primary">Submit</button>
+                <a asp-controller="RestaurantTables" asp-action="Index"
+                   class="btn btn-light-danger text-danger">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts{
+    <partial name="_ValidationScriptsPartial" />
+}

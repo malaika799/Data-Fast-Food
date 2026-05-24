@@ -1,0 +1,148 @@
+﻿@model POS.Models.PurchaseOrder
+
+@{
+    ViewData["Title"] = "Print Purchase Order";
+}
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var companyName = defaultSetting?.CompanyName ?? "[Company Name]";
+    var companyAddress = defaultSetting?.Address ?? "[Street Address]";
+    var companyPhone = defaultSetting?.CompanyPhone ?? "(000) 000-0000";
+    var companyWebsite = defaultSetting?.DevelopedBy ?? "www.example.com";
+    ViewData["LogoPath"] = defaultSetting?.LogoPath ?? "~/img/stockicon.png";
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$";
+    var isCurrencyIconRightSide = defaultSetting?.IsCurrencyIconRightSide ?? false;
+}
+
+<div class="container mt-4 border border-dark" id="printableArea" style="padding: 20px;">
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+        <div>
+            <img src="@Url.Content(ViewData[" LogoPath"]?.ToString() ?? "~/img/stockicon.png" )" alt="Company Logo" style="height: 60px;" />
+        </div>
+        <div>
+            <h2 class="text-primary fw-bold text-uppercase">Purchase Order</h2>
+        </div>
+        <div class="text-end">
+            <p class="mb-1"><strong>Date: </strong> @Model.OrderDate.ToString("MM/dd/yyyy")</p>
+            <p class="mb-1"><strong>Order ID: </strong>PO-@Model.Id</p>
+        </div>
+    </div>
+
+    <!-- Company Details -->
+    <div class="mb-4">
+        <h5 class="text-uppercase fw-bold">@companyName</h5>
+        <p class="mb-0 text-uppercase">@companyAddress</p>
+        <p class="mb-0">Phone: @companyPhone</p>
+        <p class="text-uppercase">Website: @companyWebsite</p>
+    </div>
+
+    <!-- Supplier and Warehouse Section -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h5 class="bg-primary text-white p-2 text-uppercase">Supplier</h5>
+            <p class="mb-0 text-uppercase"><strong>@Model.Supplier.Name</strong></p>
+            <p class="mb-0 text-uppercase">@Model.Supplier.Address</p>
+            <p>Phone: @Model.Supplier.PhoneNumber</p>
+        </div>
+        <div class="col-md-6">
+            <h5 class="bg-primary text-white p-2 text-uppercase">Warehouse</h5>
+            <p class="mb-0 text-uppercase"><strong>@Model.Warehouse.Name</strong></p>
+            <p class="text-uppercase">@Model.Warehouse.City</p>
+        </div>
+    </div>
+
+    <!-- Order Details Table -->
+    <div class="table-responsive">
+        <table class="table table-bordered text-uppercase">
+            <thead class="bg-primary text-white">
+                <tr>
+                    <th>Item #</th>
+                    <th>Product</th>
+                    <th>Quantity</th>
+                    <th>Unit Price</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var detail in Model.OrderDetails.Select((value, index) => new { Value = value, Index = index }))
+                {
+                    <tr>
+                        <td>@(detail.Index + 1)</td> <!-- Auto-incrementing number -->
+                        <td>@detail.Value.Product.Name</td>
+                        <td>@detail.Value.Quantity</td>
+                        <td>
+                            @(isCurrencyIconRightSide
+                                ? $"{detail.Value.NetUnitCost:F2}{currencySymbol}"
+                                : $"{currencySymbol}{detail.Value.NetUnitCost:F2}")
+                        </td>
+                        <td>
+                            @(isCurrencyIconRightSide
+                                ? $"{(detail.Value.Quantity * detail.Value.NetUnitCost):F2}{currencySymbol}"
+                                : $"{currencySymbol}{(detail.Value.Quantity * detail.Value.NetUnitCost):F2}")
+                        </td>
+                    </tr>
+                }
+            </tbody>
+
+        </table>
+    </div>
+
+    <!-- Totals Section -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h6 class="fw-bold text-uppercase">Note:</h6>
+            <p>@Model.Note</p>
+        </div>
+        <div class="col-md-4">
+            <div class="border p-3 bg-light">
+                <p class="mb-2">
+                    <strong>Subtotal:</strong>
+                    @(isCurrencyIconRightSide
+                        ? $"{Model.TotalCost:F2}{currencySymbol}"
+                        : $"{currencySymbol}{Model.TotalCost:F2}")
+                </p>
+                <p class="mb-2">
+                    <strong>Tax:</strong>
+                    @(isCurrencyIconRightSide
+                        ? $"{Model.OrderTax:F2}{currencySymbol}"
+                        : $"{currencySymbol}{Model.OrderTax:F2}")
+                </p>
+                <p class="mb-2">
+                    <strong>Shipping:</strong>
+                    @(isCurrencyIconRightSide
+                        ? $"{Model.ShippingCost:F2}{currencySymbol}"
+                        : $"{currencySymbol}{Model.ShippingCost:F2}")
+                </p>
+                <p class="mb-0 fw-bold">
+                    <strong>Total:</strong>
+                    @(isCurrencyIconRightSide
+                        ? $"{Model.TotalCost:F2}{currencySymbol}"
+                        : $"{currencySymbol}{Model.TotalCost:F2}")
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Section -->
+    <div class="text-center mt-4">
+        <p class="text-muted text-uppercase">Thank you for your business!</p>
+    </div>
+</div>
+
+<!-- Print Button -->
+<div class="text-center mt-4">
+    <button class="btn btn-primary" onclick="printDiv('printableArea')">Print Invoice</button>
+</div>
+
+<script>
+    function printDiv(divId) {
+        var printContents = document.getElementById(divId).innerHTML;
+        var originalContents = document.body.innerHTML;
+        document.body.innerHTML = printContents;
+        window.print();
+        document.body.innerHTML = originalContents;
+        location.reload(); // Refresh to reset the page content
+    }
+</script>

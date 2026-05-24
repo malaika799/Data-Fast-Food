@@ -1,0 +1,190 @@
+﻿@model ExpenseCategory
+
+<partial name="_Notification" />
+@{
+    ViewData["Title"] = "Expense Categories";
+}
+
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-4">@ViewData["Title"]</h4>
+
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="Expense" asp-action="ExpCategory">Expense Categories</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">List</li>
+                    </ol>
+                </nav>
+
+            </div>
+            <div>
+                <button class="btn btn-danger btn-rounded d-flex align-items-center" data-bs-toggle="modal" data-bs-target="#addEditModal">
+                    <span class="me-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-circle-plus">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                            <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"></path>
+                            <path d="M9 12h6"></path>
+                            <path d="M12 9v6"></path>
+                        </svg>
+                    </span>
+                    Add New Category
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4 border border-secondary rounded">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="ExpenseCategoryList" class="table table-striped table-bordered text-nowrap">
+                <thead>
+                    <tr>
+                        <th>Category Name</th>
+                        <th>Description</th>
+                        <th>Created On</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addEditModal" tabindex="-1" aria-labelledby="addEditModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-md">
+        <div class="modal-content">
+            <form id="expenseCategoryForm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addEditModalLabel">Add/Edit Expense Category</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="expenseCategoryId" name="Id" value="0" />
+                    <div class="mb-3">
+                        <label for="CategoryName" class="form-label">Category Name</label>
+                        <input id="CategoryName" name="CategoryName" class="form-control" required maxlength="100" />
+                        <span class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label for="Description" class="form-label">Description</label>
+                        <textarea id="Description" name="Description" class="form-control" maxlength="500"></textarea>
+                        <span class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        const table = $('#ExpenseCategoryList').DataTable({
+            processing: true,
+            serverSide: true,
+            deferRender: true, // Defer rendering for better performance
+            scrollY: '300px', // Enable vertical scrolling
+            scrollX: true,    // Enable horizontal scrolling
+            scrollCollapse: true, // Allow table to collapse if less data
+            pageLength: 10, // Adjust page length as needed
+            ajax: {
+                url: "@Url.Action("GetExpenseCategories", "Expense")",
+                type: "POST"
+            },
+            columns: [
+                { data: "categoryName" },
+                { data: "description" },
+                {
+                    data: "addedDateTime",
+                    render: function (data) {
+                        return new Date(data).toLocaleDateString();
+                    }
+                },
+                {
+                    data: null,
+                    orderable: false,
+                    render: function (data) {
+                    return `
+                        <div class="d-flex gap-2">
+                            <a href="javascript:void(0)" class="text-info edit" data-id="${data.id}"><i class="ti ti-edit fs-5"></i></a>
+                            <a href="javascript:void(0)" class="text-danger delete" data-id="${data.id}"><i class="ti ti-trash fs-5"></i></a>
+                        </div>
+                    `;
+                    }
+                }
+            ],
+            responsive: true,
+            autoWidth: false,
+            language: {
+                processing: "Processing..." // Default processing message for subsequent loads
+            }
+        });
+
+        // Open modal for editing category
+        $('#ExpenseCategoryList').on('click', '.edit', function () {
+            const id = $(this).data('id');
+            $.get(`@Url.Action("GetExpenseCategory", "Expense")/${id}`, function (data) {
+                $('#expenseCategoryId').val(data.id);
+                $('#CategoryName').val(data.categoryName);
+                $('#Description').val(data.description);
+                $('#addEditModal').modal('show');
+            });
+        });
+
+        // Clear modal form when it is closed or canceled
+        $('#addEditModal').on('hidden.bs.modal', function () {
+            $('#expenseCategoryId').val(0); // Reset hidden field
+            $('#CategoryName').val(''); // Clear category name
+            $('#Description').val(''); // Clear description
+            $('#expenseCategoryForm')[0].reset(); // Reset form validation messages
+        });
+
+        // Submit the form (Add/Edit Category)
+        $('#expenseCategoryForm').on('submit', function (e) {
+            e.preventDefault();
+            const formData = $(this).serialize();
+            $.post("@Url.Action("SaveExpenseCategory", "Expense")", formData, function (data) {
+                if (data.success) {
+                    toastr.success(data.message);
+                    table.ajax.reload(); // Reload the table data after saving
+                    $('#addEditModal').modal('hide'); // Hide the modal after saving
+                } else {
+                    toastr.error(data.message); // Show error if saving fails
+                }
+            });
+        });
+
+        // Delete category
+        $('#ExpenseCategoryList').on('click', '.delete', function () {
+            const id = $(this).data('id');
+            Swal.fire({
+                title: "Are you sure?",
+                text: "You won't be able to revert this!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Yes, delete it!"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post(`@Url.Action("DeleteExpenseCategory", "Expense")/${id}`, function (data) {
+                        if (data.success) {
+                            toastr.success(data.message);
+                            table.ajax.reload(); // Reload the table after deleting
+                        } else {
+                            toastr.error(data.message); // Show error if deletion fails
+                        }
+                    });
+                }
+            });
+        });
+    });
+
+</script>

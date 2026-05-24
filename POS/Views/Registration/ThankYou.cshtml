@@ -1,0 +1,186 @@
+﻿<!-- Registration Success Page -->
+@model POS.Controllers.RegistrationSuccessVM
+@{
+    Layout = null;
+    ViewData["Title"] = "Registration Complete";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #fa896b;
+            --primary-dark: #f9734b;
+            --text: #2d3748;
+            --border: #e2e8f0;
+            --bg: #f8fafc;
+        }
+
+        body {
+            background: linear-gradient(135deg, #fff5f5 0%, #f8fafc 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .success-card {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.08);
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 540px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+            .success-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: var(--primary);
+            }
+
+        .success-icon {
+            font-size: 4.5rem;
+            color: var(--primary);
+            margin: 1.5rem 0;
+            animation: bounce 1s ease;
+        }
+
+        .card-title {
+            font-size: 1.8rem;
+            color: var(--text);
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .store-slug {
+            color: var(--primary);
+            font-weight: 600;
+            background: rgba(250, 137, 107, 0.1);
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            display: inline-block;
+            margin: 1rem 0;
+        }
+
+        .credentials-box {
+            background: var(--bg);
+            border-left: 4px solid var(--primary);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin: 2rem 0;
+            text-align: left;
+        }
+
+        .credential-item {
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .credential-icon {
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        .login-btn {
+            background: var(--primary);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 0.75rem;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+            .login-btn:hover {
+                background: var(--primary-dark);
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(250, 137, 107, 0.25);
+            }
+
+        .security-note {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-top: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        @@keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-15px);
+            }
+        }
+
+        @@media (max-width: 480px) {
+            .success-card {
+                padding: 1.5rem;
+            }
+
+            .card-title {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="success-card">
+        <i class="success-icon fas fa-check-circle"></i>
+        <h2 class="card-title">Store Created Successfully!</h2>
+
+        <div class="store-slug">@Model.StoreSlug</div>
+
+        <div class="credentials-box">
+            <div class="credential-item">
+                <i class="credential-icon fas fa-user-shield"></i>
+                <div>
+                    <div class="text-sm text-muted">Admin Email</div>
+                    <div class="font-semibold">@Model.Email</div>
+                </div>
+            </div>
+            <div class="credential-item">
+                <i class="credential-icon fas fa-lock"></i>
+                <div>
+                    <div class="text-sm text-muted">Temporary Password</div>
+                    <div class="font-semibold">@Model.Password</div>
+                </div>
+            </div>
+        </div>
+
+        <a href="@Model.LoginUrl" class="login-btn">
+            <i class="fas fa-arrow-right"></i>
+            Continue to Dashboard
+        </a>
+
+        <div class="security-note">
+            <i class="fas fa-shield-alt"></i>
+            For security reasons, please change your password immediately
+        </div>
+    </div>
+</body>
+</html>

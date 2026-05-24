@@ -1,0 +1,576 @@
+﻿@model IEnumerable<POS.Models.Products>
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    ViewData["LogoPath"] = defaultSetting?.LogoPath ?? "~/img/stockicon.png";
+    var companyName = defaultSetting?.CompanyName ?? "DynSof";
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$"; // Default to "$" if no symbol is available
+    var exchangeRate = defaultSetting?.Currency?.ExchangeRate ?? 1;
+}
+@{
+    ViewData["Title"] = "Print Barcode";
+}
+
+<partial name="_Notification" />
+<link href="~/css/custom.css" rel="stylesheet" />
+<!-- Page Header -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-2">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="GenBarcode" asp-action="Index">GenBarcode</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">Print Barcode</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a href="#" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-circle-plus">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                            <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"></path>
+                            <path d="M9 12h6"></path>
+                            <path d="M12 9v6"></path>
+                        </svg>
+                    </span>
+                    Download PDF
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Barcode Generator Form -->
+<div class="card mt-4 border border-secondary rounded">
+    <div class="card-body p-4">
+        <form id="barcodeForm">
+            
+            <div class="row mb-4">
+                <!-- Product Search Input -->
+                <div class="col-md-12 mb-3">
+                    <label for="productSearch" class="form-label">Product:</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light" id="searchIcon">
+                            <i class="fas fa-search"></i>
+                        </span>
+                        <input type="text" id="productSearch" autocomplete="off" class="form-control text-uppercase" placeholder="Search Product by Name or Code">
+                    </div>
+                    <!-- Suggestion Box -->
+                    <div id="suggestionBox" class="list-group position-absolute text-uppercase" style="z-index: 1000; width: 96%; display: none;">
+                       <!-- Suggestions will be dynamically populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selected Product Table -->
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered align-middle" id="productTable" style="font-size: 14px;">
+                    <thead class="table-light">
+                        <tr>
+                            <th>PRODUCT NAME</th>
+                            <th>CODE</th>
+                            <th>PRICE</th>
+                            <th>QTY</th>
+                            <th>ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productList">
+                        <!-- Dynamically Added Rows -->
+                        <tr id="noDataRow" class="text-center">
+                            <td colspan="5">No data available in table</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+
+            <!-- Dropdown for Paper Size -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <label for="paperSize" class="form-label">Paper Size <span class="text-danger">*</span></label>
+                    <select id="paperSize" class="form-select">
+                        <option selected disabled>Choose Paper Size</option>
+                        <option value="A4">A4</option>
+                        <option value="A5">A5</option>
+                        <option value="Letter">Letter</option>
+                        <option value="Legal">Legal</option>
+                    </select>
+                </div>
+
+                <!-- Toggle Switches for Options -->
+                <div class="col-md-6 d-flex justify-content-between" style="margin-top: 38px;">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="showCompanyName" checked>
+                        <label class="form-check-label" for="showCompanyName">Show Company Name</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="showProductName" checked>
+                        <label class="form-check-label" for="showProductName">Show Product Name</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="showPrice" checked>
+                        <label class="form-check-label" for="showPrice">Show Price</label>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Buttons -->
+            <div class="d-flex gap-3 justify-content-center">
+                <button type="button" class="btn btn-success" id="previewBarcode">
+                    <i class="fas fa-eye"></i> Preview
+                </button>
+                <button type="reset" class="btn btn-danger">
+                    <i class="fas fa-undo"></i> Reset
+                </button>
+                <button type="button" onclick="printDiv('barcodePreview')" class="btn btn-info" id="printBarcode">
+                    <i class="fas fa-print"></i> Print
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<!-- Preview Section -->
+<div class="mt-4" id="barcodePreview">
+    <!-- Barcodes will be generated and displayed here -->
+</div>
+
+<div id="printArea" style="display: none;"></div>
+<!-- JavaScript Code -->
+
+
+@section Scripts {
+<style>
+        /* Center the table */
+        #barcodePreview {
+            display: flex;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        #barcodePreview table {
+            border-collapse: collapse;
+            margin: 0 auto; /* Center table horizontally */
+        }
+
+        #barcodePreview td {
+            padding: 4px; /* Reduced padding */
+            text-align: center;
+            border: 1px solid #ddd;
+            vertical-align: top;
+        }
+
+        /* Adjust the barcode image size */
+        #barcodePreview img {
+            max-width: 100px; /* Resize barcode image */
+            height: auto;
+        }
+
+        /* Adjust the text size for product details */
+        #barcodePreview p {
+            margin: 0px 0; /* Reduced margin */
+            font-size: 9px; /* Decreased font size */
+            font-weight: normal;
+        }
+
+        #barcodePreview p.font-weight-bold {
+            font-weight: bold;
+        }
+    </style>
+
+<script>
+
+    $(document).ready(function () {
+        
+        // Sample product data
+        var products = @Html.Raw(Json.Serialize(Model)); // Ensure all products data is available
+        var addedProducts = {};
+        var selectedSuggestionIndex = -1; // To track the selected suggestion
+
+        // Function to check if the table is empty
+        function checkIfTableEmpty() {
+            if ($('#productList tr').length === 0 || $('#productList tr').not('#noDataRow').length === 0) {
+              
+                $('#noDataRow').show();
+            } else {
+                $('#noDataRow').hide();
+            }
+        }
+
+        // Call the function to show the message initially
+        checkIfTableEmpty();
+
+        // Live Search in Textbox
+        $('#productSearch').on('input', function () {
+            var searchText = $(this).val().toLowerCase();
+            var filteredProducts = products.filter(function (product) {
+                return (product.name && product.name.toLowerCase().includes(searchText)) ||
+                    (product.code && product.code.toLowerCase().includes(searchText));
+            });
+
+            if (searchText && filteredProducts.length > 0) {
+                $('#suggestionBox').empty().show();
+                filteredProducts.forEach(function (product, index) {
+                    $('#suggestionBox').append(`<a href="#" class="list-group-item list-group-item-action" data-id="${product.productId}" data-index="${index}">${product.name}</a>`);
+                });
+                // Set the first suggestion as selected by default
+                selectedSuggestionIndex = 0;
+                $('#suggestionBox .list-group-item').first().addClass('active'); // Highlight the first item
+            } else {
+                $('#suggestionBox').hide();
+                selectedSuggestionIndex = -1; // Reset selection
+            }
+        });
+
+        // Handle Key Navigation
+        $('#productSearch').on('keydown', function (e) {
+            if (e.key === "ArrowDown") {
+                // Move to the next suggestion
+                if (selectedSuggestionIndex < $('#suggestionBox .list-group-item').length - 1) {
+                    selectedSuggestionIndex++;
+                    updateSuggestionHighlight();
+                }
+                e.preventDefault(); // Prevent default scrolling
+            } else if (e.key === "ArrowUp") {
+                // Move to the previous suggestion
+                if (selectedSuggestionIndex > 0) {
+                    selectedSuggestionIndex--;
+                    updateSuggestionHighlight();
+                }
+                e.preventDefault(); // Prevent default scrolling
+            } else if (e.key === "Enter") {
+                // Add the selected suggestion to the table
+                if (selectedSuggestionIndex > -1) {
+                    var selectedItem = $('#suggestionBox .list-group-item').eq(selectedSuggestionIndex);
+                    addProductToTable(selectedItem);
+                    $('#suggestionBox').hide(); // Hide suggestions after selection
+                    $('#productSearch').val('');
+                }
+                e.preventDefault(); // Prevent form submission
+            }
+        });
+
+        // Update the highlight of the suggestions
+        function updateSuggestionHighlight() {
+            $('#suggestionBox .list-group-item').removeClass('active'); // Remove highlight from all
+            $('#suggestionBox .list-group-item').eq(selectedSuggestionIndex).addClass('active'); // Highlight the selected one
+        }
+
+        // Handle Click on Suggested Product
+        $('#suggestionBox').on('click', '.list-group-item', function (e) {
+            e.preventDefault();
+            addProductToTable($(this));
+            $('#suggestionBox').hide(); // Hide suggestions after selection
+            $('#productSearch').val('');
+        });
+        
+        // Function to add product to the table
+        function addProductToTable(selectedItem) {
+            var productId = selectedItem.data('id');
+            var productName = selectedItem.text();
+            var productCode = products.find(p => p.productId == productId).code; // Get product code
+            var productPrice = products.find(p => p.productId == productId).productPrice; // Get product price
+                productPrice = productPrice * @exchangeRate;
+            if (productId) {
+                if (addedProducts[productId]) {
+                    toastr.warning("Product already added to the table!", 'Warning!', { timeOut: 1500 });
+                } else {
+                    var qtyInput = '<input type="number" class="form-control" value="10" min="1" style="width: 80px;">';
+                    var actionButtons = `<a href="javascript:void(0)" class="text-danger delete" data-id="${productId}"><i class="fas fa-trash-alt fs-5"></i></a>`;
+
+                    // Add a new row to the table with product code and price
+                    $('#productList').append(`
+                    <tr data-product-id="${productId}" style="height: 35px;">
+                        <td>${productName}</td>
+                        <td>${productCode}</td>
+                        <td>${productPrice}</td>
+                        <td>${qtyInput}</td>
+                        <td>${actionButtons}</td>
+                    </tr>`);
+                    addedProducts[productId] = true; // Mark the product as added
+
+                    // Check if the table has products now
+                    checkIfTableEmpty();
+                }
+            }
+        }
+
+        // Handle the delete action
+        $('#productList').on('click', '.delete', function () {
+            var row = $(this).closest('tr');
+            var productId = row.data('product-id');
+            row.remove();
+            delete addedProducts[productId]; // Remove from added products list
+
+            // Check if the table is empty after deletion
+            checkIfTableEmpty();
+        });
+            // Function to reset the form
+            function resetForm() {
+                // Clear the product list
+                $('#productList').empty();
+
+                // Show the "No data available" row
+                $('#productList').append(`
+                <tr id="noDataRow" class="text-center">
+                    <td colspan="5">No data available in table</td>
+                </tr>
+            `);
+
+                // Clear the added products tracking object
+                addedProducts = {}; // Reset addedProducts to an empty object
+
+                // Clear the barcode preview section
+                $('#barcodePreview').empty();
+
+                // Reset the product search input
+                $('#productSearch').val('');
+
+                // Optionally reset the form fields (e.g., checkboxes)
+                $('#showCompanyName').prop('checked', true);
+                $('#showProductName').prop('checked', true);
+                $('#showPrice').prop('checked', true);
+            }
+
+            //function previewBarcodes() {
+            //    // Get selected paper size
+            //    var paperSize = $('#paperSize').val();
+            //    if (!paperSize) {
+            //        toastr.warning('Please select a paper size.', 'Warning!');
+            //        return;
+            //    }
+
+            //    // Check which fields to show based on checkbox selections
+            //    var showCompanyName = $('#showCompanyName').is(':checked');
+            //    var showProductName = $('#showProductName').is(':checked');
+            //    var showPrice = $('#showPrice').is(':checked');
+
+            //    // Collect all the products and their quantities from the table
+            //    var productData = [];
+
+            //    $('#productList tr').each(function () {
+            //        var productId = $(this).data('product-id');
+            //        var productName = $(this).find('td').eq(0).text(); // Get product name
+            //        var productCode = $(this).find('td').eq(1).text(); // Get product code
+            //        var productPrice = $(this).find('td').eq(2).text(); // Get product price
+            //        var qty = $(this).find('input[type="number"]').val(); // Get quantity
+
+            //        if (productId && qty > 0) {
+            //            productData.push({
+            //                productId: productId,
+            //                productName: productName,
+            //                productCode: productCode,
+            //                productPrice: productPrice,
+            //                quantity: qty
+            //            });
+            //        }
+            //    });
+
+            //    // If no products are selected, show a warning
+            //    if (productData.length === 0) {
+            //        toastr.warning('Please select at least one product!', 'Warning!');
+            //        return;
+            //    }
+
+            //    // Clear the preview section
+            //    $('#barcodePreview').empty();
+
+            //    // Set up the grid for barcodes based on the selected paper size
+            //    var columns = paperSize === 'A5' ? 3 : 4; // Adjust columns based on paper size
+            //    var table = $('<table>').addClass('table-bordered').css({
+            //        width: '100%',
+            //        borderCollapse: 'collapse',
+            //    });
+
+            //    productData.forEach(function (product) {
+            //        for (var i = 0; i < product.quantity; i++) {
+            //            var barcodeImageUrl = `https://barcode.tec-it.com/barcode.ashx?data=${product.productCode}&code=Code128&dpi=96`;
+
+            //            // Create a row every 'columns' barcodes
+            //            if (i % columns === 0) {
+            //                var row = $('<tr>');
+            //                table.append(row);
+            //            }
+
+            //            var cell = $('<td>').css({
+            //                padding: '8px', // Reduced padding for a more compact layout
+            //                textAlign: 'center',
+            //                border: '1px solid #ddd',
+            //            });
+
+            //            // Add the company name, product name, product code, and price if selected
+            //            if (showCompanyName) {
+            //                cell.append(`<p style="font-weight: bold; text-transform: uppercase;">@companyName</p>`);
+            //            }
+            //            if (showProductName) {
+            //                cell.append(`<p>${product.productName}</p>`);
+            //            }
+            //            if (showPrice) {
+            //                cell.append(`<p>Price: @currencySymbol ${product.productPrice}</p>`);
+            //            }
+
+            //            // Add the barcode image
+            //            cell.append(`<img src="${barcodeImageUrl}" alt="Barcode for ${product.productName}" class="img-fluid">`);
+
+            //            table.find('tr:last').append(cell);
+            //        }
+            //    });
+
+            //    // Append the generated table to the preview section
+            //    $('#barcodePreview').append(table);
+            //}
+
+            function previewBarcodes() {
+                // Get selected paper size
+                var paperSize = $('#paperSize').val();
+                if (!paperSize) {
+                    toastr.warning('Please select a paper size.', 'Warning!');
+                    return;
+                }
+
+                // Check which fields to show based on checkbox selections
+                var showCompanyName = $('#showCompanyName').is(':checked');
+                var showProductName = $('#showProductName').is(':checked');
+                var showPrice = $('#showPrice').is(':checked');
+
+                // Collect all the products and their quantities from the table
+                var productData = [];
+
+                $('#productList tr').each(function () {
+                    var productId = $(this).data('product-id');
+                    var productName = $(this).find('td').eq(0).text(); // Get product name
+                    var productCode = $(this).find('td').eq(1).text(); // Get product code
+                    var productPrice = $(this).find('td').eq(2).text(); // Get product price
+                    var qty = $(this).find('input[type="number"]').val(); // Get quantity
+
+                    if (productId && qty > 0) {
+                        productData.push({
+                            productId: productId,
+                            productName: productName,
+                            productCode: productCode,
+                            productPrice: productPrice,
+                            quantity: qty
+                        });
+                    }
+                });
+
+                // If no products are selected, show a warning
+                if (productData.length === 0) {
+                    toastr.warning('Please select at least one product!', 'Warning!');
+                    return;
+                }
+
+                // Clear the preview section
+                $('#barcodePreview').empty();
+
+                // Set up the grid for barcodes based on the selected paper size
+                var columns = paperSize === 'A5' ? 3 : 4; // Adjust columns based on paper size
+                var table = $('<table>').css("border-collapse", "collapse").css("margin", "0 auto").css("width", "100%");
+
+                productData.forEach(function (product) {
+                    for (var i = 0; i < product.quantity; i++) {
+                        var barcodeImageUrl = `https://barcode.tec-it.com/barcode.ashx?data=${product.productCode}&code=Code128&dpi=96`;
+
+                        // Create a row every 'columns' barcodes
+                        if (i % columns === 0) {
+                            var row = $('<tr>');
+                            table.append(row);
+                        }
+
+                        var cell = $('<td>').css({
+                            padding: "4px",
+                            textAlign: "center",
+                            border: "1px solid #ddd",
+                            verticalAlign: "top"
+                        });
+
+                        // Add the company name, product name, product code, and price if selected
+                        if (showCompanyName) {
+                            cell.append('<p style="font-weight: bold; text-transform: uppercase; margin: 0; font-size: 9px;">@companyName</p>');
+                        }
+                        if (showProductName) {
+                            cell.append(`<p style="margin: 0; font-size: 9px; font-weight: normal;">${product.productName}</p>`);
+                        }
+                        if (showPrice) {
+                            cell.append(`<p style="margin: 0; font-size: 9px; font-weight: normal;">Price: @currencySymbol ${product.productPrice}</p>`);
+                        }
+
+                        // Add the barcode image
+                        cell.append(`<img src="${barcodeImageUrl}" alt="Barcode for ${product.productName}" style="max-width: 100px; height: auto;">`);
+
+                        table.find('tr:last').append(cell);
+                    }
+                });
+
+                // Append the generated table to the preview section
+                $('#barcodePreview').append(table);
+            }
+
+
+            // Event Handler for Preview Button
+            $('#previewBarcode').on('click', previewBarcodes);
+            //$('#printBarcode').on('click', printBarcodes);      // Print button
+            $('button[type="reset"]').on('click', resetForm);
+    });
+
+</script>
+
+<script>
+        function printDiv(divId) {
+            var divContent = document.getElementById(divId).innerHTML;
+
+            // Create a new window
+            var printWindow = window.open('', '_blank');
+
+            // Write the content to the new window
+            printWindow.document.open();
+            printWindow.document.write(divContent);
+            printWindow.document.close();
+
+            // Trigger the print dialog
+            printWindow.onafterprint = () => {
+                printWindow.close();
+                window.focus(); // Refocus on the main window
+            };
+
+            // Trigger the print dialog
+            printWindow.print();
+        }
+</script>
+
+<style>
+        /* Reduce the height of table rows */
+        #productTable tr {
+            height: 40px !important;
+        }
+        
+        #suggestionBox {
+            background-color: #EBF3FE; /* Primary color as per your requirement */
+            color: black;
+            border: 1px solid #EBF3FE;
+            border-radius: 0 0 0.25rem 0.25rem;
+        }
+        #suggestionBox .list-group-item {
+            background-color: #EBF3FE; /* Primary background */
+            color: black;
+        }
+
+        #suggestionBox .list-group-item.active {
+            background-color: #FA896B; /* Darker shade for the active item */
+            color:white;
+        }
+
+        #suggestionBox .list-group-item:hover {
+            background-color: #f05a33; /* Darker shade on hover */
+            color: white;
+        }
+
+    </style>
+}
+

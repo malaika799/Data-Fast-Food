@@ -1,0 +1,153 @@
+﻿@{
+    ViewData["Title"] = "Restaurant Table List";
+}
+<partial name="_Notification" />
+
+<!-- Card container -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-2">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="RestaurantTables" asp-action="Index">
+                                Tables
+                            </a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">Index</li>
+                    </ol>
+                </nav>
+            </div>
+
+            <!-- Add-new button -->
+            <div>
+                <a asp-controller="RestaurantTables" asp-action="Upsert"
+                   class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <!-- plus circle icon -->
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                             viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                             class="icon icon-tabler-outline icon-tabler-circle-plus">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M9 12h6M12 9v6" />
+                        </svg>
+                    </span>
+                    Add New Table
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4 border border-secondary rounded">
+    <!-- Custom Processing Message -->
+    <div id="custom-processing-message"
+         class="custom-processing-message justify-content-center position-absolute w-100 h-100"
+         style="display:none;">
+        <div class="spinner-border text-primary" role="status" style="width:3rem;height:3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <h4 class="text-primary" style="margin-left:-20px;margin-top:10px">Loading...</h4>
+    </div>
+
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="TableList" class="table border table-striped table-bordered text-nowrap dataTable">
+                <thead>
+                    <tr>
+                        <th>Table No.</th>
+                        <th>Capacity</th>
+                        <th>Status</th>
+                        <th>Created On</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+    <script>
+        $(function () {
+            let firstLoad = true;
+
+            const table = $('#TableList').DataTable({
+                processing: true,
+                serverSide: true,
+                deferRender: true,
+                pageLength: 10,
+                ajax: {
+                    url: '@Url.Action("GetTableList", "RestaurantTables")',
+                    type: 'POST',
+                    beforeSend: () => firstLoad && $('#custom-processing-message').show(),
+                    complete: () => { if (firstLoad) { $('#custom-processing-message').hide(); firstLoad = false; } },
+                    error: () => { $('#custom-processing-message').hide(); alert('Error loading data. Please try again.'); }
+                },
+                columns: [
+                    { data: 'tableNumber' },
+                    { data: 'capacity' },
+                    { data: 'status' },
+                    {
+                        data: 'addedDateTime',
+                        render: data => new Date(data).toLocaleDateString()
+                    },
+                    {
+                        data: null,
+                        orderable: false,
+                        searchable: false,
+                        render: (data, type, row) => `
+                                    <div class="d-flex gap-2">
+                                        <a href="@Url.Action("Upsert","RestaurantTables")/${row.id}" class="text-info edit">
+                                            <i class="ti ti-edit fs-5"></i>
+                                        </a>
+                                        <a href="javascript:void(0)" class="text-danger delete" data-id="${row.id}">
+                                            <i class="ti ti-trash fs-5"></i>
+                                        </a>
+                                    </div>`
+                    }
+                ],
+                responsive: true,
+                autoWidth: false,
+                language: { processing: "Processing..." }
+            });
+
+            // Delete with SweetAlert
+            $('#TableList').on('click', '.delete', function () {
+                const id = $(this).data('id');
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "You won't be able to revert this!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then(result => {
+                    if (result.isConfirmed) deleteTable(id);
+                });
+            });
+
+            function deleteTable(id) {
+                $.ajax({
+                    url: '@Url.Action("Delete","RestaurantTables")/' + id,
+                    type: 'POST',
+                    success: res => {
+                        if (res.success) {
+                            toastr.success('Table deleted.', 'Deleted!', { timeOut: 1500 });
+                            table.ajax.reload();
+                        } else {
+                            toastr.error(res.message || 'Unable to delete table.', 'Error!', { timeOut: 2500 });
+                        }
+                    },
+                    error: () => toastr.error('There was an issue deleting the table.', 'Error!', { timeOut: 1500 })
+                });
+            }
+        });
+    </script>
+}

@@ -1,0 +1,461 @@
+﻿@{
+    ViewData["Title"] = "Profit & Loss Report";
+}
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var logoPath = defaultSetting?.LogoPath ?? "~/img/stockicon.png";
+    var companyName = defaultSetting?.CompanyName ?? "DynSof";
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$";
+}
+
+<!-- Header Card -->
+<div class="card bg-light-info position-relative overflow-hidden">
+    <div class="card-body d-flex align-items-center justify-content-center">
+        <h3 class="fw-bold">
+            <i class="fas fa-chart-line"></i> Profit & Loss Report
+        </h3>
+    </div>
+</div>
+
+<!-- Custom Styles -->
+<style>
+    .card h3 {
+        font-family: 'Poppins', sans-serif;
+        font-weight: 700;
+        color: #2c3e50;
+        margin: 0;
+        text-align: center;
+        font-size: 1.8rem;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 10px 20px;
+        border-bottom: 3px solid #fa896b;
+    }
+    .card h3 i {
+        color: #fa896b;
+        font-size: 2rem;
+    }
+    .form-control, .form-select {
+        border: 1px solid #ced4da;
+        transition: all 0.3s ease;
+        border-radius: 5px;
+        box-shadow: none;
+    }
+    .form-control:focus, .form-select:focus {
+        box-shadow: 0px 0px 8px rgba(0, 123, 255, 0.5);
+        border-color: #007bff;
+    }
+    .btn-success {
+        background: linear-gradient(135deg, #fa896b, #ffaf87);
+        border: none;
+        font-weight: bold;
+        transition: transform 0.2s ease, box-shadow 0.3s ease;
+        width: 100%;
+        height: 40px;
+    }
+    .btn-success:hover {
+        background: linear-gradient(135deg, #ff7a5c, #ff9d78);
+        box-shadow: 0px 8px 15px rgba(250, 137, 107, 0.5);
+    }
+    #reportSection {
+        padding: 25px;
+        border: 2px dashed #ddd;
+        border-radius: 10px;
+        background-color: #f8f9fa;
+        text-align: center;
+    }
+    #reportSection .icon-placeholder {
+        font-size: 4rem;
+        color: #ced4da;
+    }
+    .history-loader {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.9);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+    }
+    .history-loader .spinner {
+        width: 50px;
+        height: 50px;
+        border: 6px solid #f3f3f3;
+        border-top: 6px solid #fa896b;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 10px;
+    }
+    .history-loader .loader-text {
+        font-size: 1rem;
+        color: #fa896b;
+        font-weight: bold;
+    }
+    @@keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    .sale-card {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .detail-badge {
+        font-size: 0.9rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 8px;
+    }
+    .transaction-table {
+        --bs-table-bg: #fff;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    .transaction-table thead {
+        background: #f1f3f5;
+        color: #495057;
+    }
+    .transaction-table th {
+        font-weight: 600;
+        padding: 1rem !important;
+    }
+    .transaction-table td {
+        padding: 0.75rem !important;
+        vertical-align: middle;
+    }
+</style>
+
+<!-- Top Summary Cards -->
+<div class="row">
+    <!-- Total Sales Card -->
+    <div class="col-sm-12 col-xl-4">
+        <div class="card bg-light-success shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center">
+                    <div class="round rounded bg-primary d-flex align-items-center justify-content-center">
+                        <i class="ti ti-shopping-cart text-white fs-5" title="Total Sales"></i>
+                    </div>
+                    <h6 class="mb-0 ms-3 text-uppercase">Total Sales</h6>
+                </div>
+                <div class="d-flex align-items-center justify-content-between mt-4">
+                    <h3 id="totalSales" class="mb-0 fw-semibold fs-6">0.00</h3>
+                    <span class="fw-bold text-muted">Amount</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Total Purchase Card -->
+    <div class="col-sm-12 col-xl-4">
+        <div class="card bg-light-secondary shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center">
+                    <div class="round rounded bg-secondary d-flex align-items-center justify-content-center">
+                        <i class="ti ti-package text-white fs-5" title="Total Purchase"></i>
+                    </div>
+                    <h6 class="mb-0 ms-3 text-uppercase">Total Purchase</h6>
+                </div>
+                <div class="d-flex align-items-center justify-content-between mt-4">
+                    <h3 id="totalPurchase" class="mb-0 fw-semibold fs-6">0.00</h3>
+                    <span class="fw-bold text-muted">Amount</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profit Card -->
+    <div class="col-sm-6 col-xl-4">
+        <div class="card bg-light-warning shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center">
+                    <div class="round rounded bg-warning d-flex align-items-center justify-content-center">
+                        <i class="ti ti-chart-line text-white fs-5" title="Profit"></i>
+                    </div>
+                    <h6 class="mb-0 ms-3 text-uppercase">Profit</h6>
+                </div>
+                <div class="d-flex align-items-center justify-content-between mt-4">
+                    <h3 id="totalProfit" class="mb-0 fw-semibold fs-6">0.00</h3>
+                    <span class="fw-bold text-muted">Amount</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Section -->
+<div class="card mt-4 border border-secondary rounded">
+    <div class="card-body p-4">
+        <form id="profitLossForm" class="mb-4">
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <label class="form-label">Date Range</label>
+                    <input type="text" id="dateRange" class="form-control dateranges" placeholder="MM/DD/YYYY - MM/DD/YYYY" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Calculation Type</label>
+                    <select id="calculationType" class="form-control">
+                        <option value="gross">Gross Profit (No Discount)</option>
+                        <option value="net">Net Profit (With Discount)</option>
+                        <option value="exTax">Profit Excluding Tax</option>
+                        <option value="inclShipping">Profit Including Shipping</option>
+                        <option value="full">Full Profit Calculation</option>
+                    </select>
+                </div>
+                <div class="col-md-4 text-center">
+                    <button type="button" id="generateReport" class="btn btn-success mt-4">
+                        <span class="btn-normal">
+                            <i class="fas fa-file-alt me-2"></i>Generate Report
+                        </span>
+                        <span class="btn-loading" style="display: none;">
+                            <i class="fas fa-spinner fa-spin me-2"></i>Generating...
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </form>
+        
+        <!-- Report Section Placeholder -->
+        <div id="reportSection" class="mt-4 text-center">
+            <i class="fas fa-file-alt icon-placeholder mb-3"></i>
+            <p class="fw-semibold text-muted">No report generated yet. Fill in the details and click "Generate Report."</p>
+        </div>
+        
+        <!-- Table Container -->
+        <div class="table-responsive d-none" id="reportTableContainer">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="input-group w-30">
+                    <input type="text" id="searchTable" class="form-control rounded-pill shadow-sm" placeholder="Search..." aria-label="Search">
+                </div>
+                <div>
+                    <button id="refreshTable" class="btn btn-outline-secondary me-2" title="Refresh Table">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </div>
+            <table class="table table-striped table-bordered">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Date</th>
+                        <th>Sales Amount</th>
+                        <th>Purchase Amount</th>
+                        <th>Profit</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="reportTableBody">
+                    <!-- Dynamic Rows -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Profit & Loss Details -->
+<div class="modal fade" id="profitLossDetailsModal" tabindex="-1" aria-labelledby="profitLossDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <!-- Modal Header -->
+            <div class="modal-header bg-primary bg-gradient text-white">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-info-circle fa-xl me-3"></i>
+                    <h5 class="modal-title mb-0">Profit & Loss Details</h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <!-- Modal Body -->
+            <div class="modal-body p-4">
+                <div id="profitLossDetailsContent" class="position-relative">
+                    <div id="detailsLoader" class="loader-overlay">
+                        <div class="loader-spinner">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-3 text-muted">Fetching details...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Generate Report
+            $('#generateReport').on('click', function () {
+                const dateRange = $('#dateRange').val();
+                const calculationType = $('#calculationType').val();
+                
+                $('#generateReport').prop('disabled', true);
+                $('.btn-normal').hide();
+                $('.btn-loading').show();
+                
+                $.ajax({
+                    url: '@Url.Action("GenerateProfitLossReport", "FinancialReport")',
+                    type: 'GET',
+                    data: { dateRange: dateRange, calculationType: calculationType },
+                    success: function (data) {
+                        const $tableBody = $('#reportTableBody');
+                        $tableBody.empty();
+                        
+                        let totalSales = 0;
+                        let totalPurchase = 0;
+                        let totalProfit = 0;
+                        
+                        if (data && data.length > 0) {
+                            data.forEach(item => {
+                                const sales = parseFloat(item.totalSales) || 0;
+                                const purchase = parseFloat(item.totalPurchase) || 0;
+                                const profit = parseFloat(item.profit) || 0;
+                                
+                                totalSales += sales;
+                                totalPurchase += purchase;
+                                totalProfit += profit;
+                                
+                                $tableBody.append(`
+                                    <tr>
+                                        <td>${item.date}</td>
+                                        <td>${sales.toFixed(2)}</td>
+                                        <td>${purchase.toFixed(2)}</td>
+                                        <td>${profit.toFixed(2)}</td>
+                                        <td>
+                                            <button class="btn btn-outline-primary btn-sm" onclick="viewProfitLossDetails('${item.date}')">
+                                                <i class="fas fa-eye"></i> View
+                                            </button>
+                                        </td>
+                                    </tr>
+                                `);
+                            });
+                            $('#reportTableContainer').removeClass('d-none');
+                            $('#reportSection').addClass('d-none');
+                        } else {
+                            $('#reportTableContainer').addClass('d-none');
+                            $('#reportSection').removeClass('d-none').find('p').text("No data found for the selected criteria.");
+                        }
+                        
+                        $('#totalSales').text(totalSales.toFixed(2));
+                        $('#totalPurchase').text(totalPurchase.toFixed(2));
+                        $('#totalProfit').text(totalProfit.toFixed(2));
+                    },
+                    error: function () {
+                        alert("An error occurred while fetching the report.");
+                    },
+                    complete: function () {
+                        $('#generateReport').prop('disabled', false);
+                        $('.btn-loading').hide();
+                        $('.btn-normal').show();
+                    }
+                });
+            });
+            
+            // Table Search Functionality
+            const searchInput = document.getElementById('searchTable');
+            const tableBody = document.getElementById('reportTableBody');
+            const noResultsMessage = document.createElement('tr');
+            noResultsMessage.innerHTML = `<td colspan="5" class="text-center text-muted">No matching records found.</td>`;
+            noResultsMessage.style.display = 'none';
+            tableBody.appendChild(noResultsMessage);
+            
+            searchInput.addEventListener('input', function () {
+                const searchTerm = this.value.toLowerCase();
+                const rows = tableBody.querySelectorAll('tr');
+                let visibleCount = 0;
+                rows.forEach(row => {
+                    if (row === noResultsMessage) return;
+                    const rowText = row.textContent.toLowerCase();
+                    if (rowText.includes(searchTerm)) {
+                        row.style.display = '';
+                        visibleCount++;
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+                noResultsMessage.style.display = (visibleCount === 0) ? '' : 'none';
+            });
+            
+            // Refresh Button
+            $('#refreshTable').on('click', function () {
+                $('#generateReport').click();
+            });
+        });
+        
+        // Function to View Profit & Loss Details in Modal
+        function viewProfitLossDetails(reportDate) {
+            const modal = $('#profitLossDetailsModal');
+            const $content = $('#profitLossDetailsContent');
+            const $loader = $('#detailsLoader');
+            
+            modal.modal('show');
+            $content.html('');
+            $loader.show();
+            
+            $.ajax({
+                url: '@Url.Action("GetProfitLossDetails", "FinancialReport")',
+                type: 'GET',
+                data: { reportDate: reportDate },
+                success: function (data) {
+                    $loader.hide();
+                    if (!data) {
+                        $content.html(`
+                            <div class="alert alert-warning d-flex align-items-center">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                No details found for this date.
+                            </div>
+                        `);
+                        return;
+                    }
+                    
+                    // Build detail HTML – customize as needed to display breakdowns
+                    const detailHtml = `
+                        <div class="row g-4">
+                            <div class="col-12">
+                                <h3 class="mb-3">Details for ${data.date}</h3>
+                                <div class="border-bottom mb-4"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="sale-card">
+                                    <h6 class="text-primary">Total Sales</h6>
+                                    <p class="fs-5">${parseFloat(data.totalSales).toFixed(2)}</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="sale-card">
+                                    <h6 class="text-primary">Total Purchase</h6>
+                                    <p class="fs-5">${parseFloat(data.totalPurchase).toFixed(2)}</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="sale-card">
+                                    <h6 class="text-primary">Profit</h6>
+                                    <p class="fs-5">${parseFloat(data.profit).toFixed(2)}</p>
+                                </div>
+                            </div>
+                            <!-- Additional breakdowns can be added here -->
+                        </div>
+                    `;
+                    $content.html(detailHtml);
+                },
+                error: function () {
+                    $loader.hide();
+                    $content.html(`
+                        <div class="alert alert-danger d-flex align-items-center">
+                            <i class="fas fa-times-circle me-2"></i>
+                            Failed to load details. Please try again later.
+                        </div>
+                    `);
+                }
+            });
+        }
+    </script>
+}

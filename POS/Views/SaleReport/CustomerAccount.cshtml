@@ -1,0 +1,399 @@
+﻿@model IEnumerable<POS.Models.CustomerAccount>
+@{
+    ViewData["Title"] = "Customer Ledger";
+}
+
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    ViewData["LogoPath"] = defaultSetting?.LogoPath ?? "~/img/stockicon.png";
+    var companyName = defaultSetting?.CompanyName ?? "DynSof";
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$";
+}
+
+<div class="card bg-light-info position-relative overflow-hidden">
+    <div class="card-body d-flex align-items-center justify-content-center">
+        <h3 class="fw-bold">
+            <!-- Using Font Awesome Pro Light icon -->
+            <i class="fas fa-chart-bar"></i> Customer Ledger
+        </h3>
+    </div>
+</div>
+
+
+
+<!-- (Your existing styles remain unchanged) -->
+<style>
+    /* Header Title Styling */
+    .card h3 {
+        font-family: 'Poppins', sans-serif;
+        font-weight: 700;
+        color: #2c3e50;
+        margin: 0;
+        text-align: center;
+        font-size: 1.8rem;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 10px 20px;
+        border-bottom: 3px solid #fa896b;
+    }
+
+        .card h3 i {
+            color: #fa896b;
+            font-size: 2rem;
+        }
+    /* Form Controls Styling */
+    .form-control, .form-select {
+        border: 1px solid #ced4da;
+        transition: all 0.3s ease;
+        border-radius: 5px;
+        box-shadow: none;
+    }
+
+        .form-control:focus, .form-select:focus {
+            box-shadow: 0px 0px 8px rgba(0, 123, 255, 0.5);
+            border-color: #007bff;
+        }
+    /* Button Styling */
+    .btn-success {
+        background: linear-gradient(135deg, #fa896b, #ffaf87);
+        border: none;
+        font-weight: bold;
+        transition: transform 0.2s ease, box-shadow 0.3s ease;
+        width: 100%;
+        height: 40px;
+    }
+
+        .btn-success:hover {
+            background: linear-gradient(135deg, #ff7a5c, #ff9d78);
+            box-shadow: 0px 8px 15px rgba(250, 137, 107, 0.5);
+        }
+    /* Report Section Styling */
+    #reportSection {
+        padding: 25px;
+        border: 2px dashed #ddd;
+        border-radius: 10px;
+        background-color: #f8f9fa;
+        text-align: center;
+    }
+
+        #reportSection .icon-placeholder {
+            font-size: 4rem;
+            color: #ced4da;
+        }
+
+    .form-label {
+        font-weight: 600;
+        color: #495057;
+    }
+
+    .row {
+        align-items: center;
+    }
+    /* Table Container & Table Styling */
+    .table-responsive {
+        margin-top: 20px;
+    }
+
+    table.table {
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    thead.table-primary {
+        background-color: #fa896b;
+        color: #fff;
+    }
+
+        thead.table-primary th {
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+</style>
+
+<!-- Filter Section -->
+<div class="card mt-4 border border-secondary rounded">
+    <div class="card-body p-4">
+        <form id="reportForm" class="mb-4">
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <label class="form-label" for="CustomerId">Customer</label>
+                    <select class="form-control select2-dropdown" id="CustomerId" style="width: 100%;">
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label" for="dateRange">Date Range</label>
+                    <input type="text" id="dateRange" class="form-control dateranges"
+                           placeholder="MM/DD/YYYY - MM/DD/YYYY" />
+                </div>
+
+                <div class="col-md-4 text-center">
+                    <button type="button" id="generateReport" class="btn btn-success mt-4">
+                        <span class="btn-normal">
+                            <i class="fas fa-file-alt me-2"></i>Generate Report
+                        </span>
+                        <span class="btn-loading" style="display: none;">
+                            <i class="fas fa-spinner fa-spin me-2"></i>Generating...
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Report Section Placeholder -->
+        <div id="reportSection" class="mt-4 text-center">
+            <i class="fas fa-file-alt icon-placeholder mb-3"></i>
+            <p class="fw-semibold text-muted">
+                No report generated yet. Fill in the details and click "Generate Report."
+            </p>
+        </div>
+
+        <!-- Table Container -->
+        <div class="table-responsive d-none" id="reportTableContainer">
+            <!-- Search and Refresh Controls -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="input-group w-30">
+                    <input type="text"
+                           id="searchTable"
+                           class="form-control rounded-pill shadow-sm"
+                           placeholder="Search..."
+                           aria-label="Search">
+                </div>
+                <!-- Action Buttons -->
+                <div>
+                    <button id="refreshTable" class="btn btn-outline-secondary me-2" title="Refresh Table">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                    <button id="downloadPdf" class="btn btn-outline-danger me-2" title="Download PDF">
+                        <i class="fas fa-file-pdf"></i>
+                    </button>
+                    <button id="downloadExcel" class="btn btn-outline-success me-2" title="Download Excel">
+                        <i class="fas fa-file-excel"></i>
+                    </button>
+                    <button id="downloadCsv" class="btn btn-outline-primary me-2" title="Download CSV">
+                        <i class="fas fa-file-alt"></i>
+                    </button>
+                    <!-- New Email Button -->
+                    <button id="sendEmail" class="btn btn-outline-info me-2" title="Send Email">
+                        <i class="fas fa-envelope"></i>
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Ledger Table -->
+            <table class="table table-striped table-bordered" id="ledgerTable">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Date</th>
+                        <th>Invoice No.</th>
+                        <th>Description</th>
+                        <th>Debit (@currencySymbol)</th>
+                        <th>Credit (@currencySymbol)</th>
+                        <th>Balance (@currencySymbol)</th>
+                    </tr>
+                </thead>
+                <tbody id="reportTableBody">
+                    <!-- Dynamically filled by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Generate Ledger Report
+            $('#generateReport').on('click', function () {
+                const customerId = $('#CustomerId').val();
+                const dateRange = $('#dateRange').val();
+
+                $('#generateReport').prop('disabled', true);
+                $('.btn-normal').hide();
+                $('.btn-loading').show();
+
+                $.ajax({
+                    url: '@Url.Action("GenerateCustomerLedger", "SaleReport")',
+                    type: 'GET',
+                    data: { customerId: customerId, dateRange: dateRange },
+                    success: function (data) {
+                        const $tableBody = $('#reportTableBody');
+                        $tableBody.empty();
+
+                        if (data && data.length > 0) {
+                            data.forEach(item => {
+                                const rowHtml = `
+                                            <tr>
+                                                <td>${item.date}</td>
+                                                <td>${item.invoiceNo}</td>
+                                                <td>${item.description}</td>
+                                                <td>${parseFloat(item.debit).toFixed(2)}</td>
+                                                <td>${parseFloat(item.credit).toFixed(2)}</td>
+                                                <td>${parseFloat(item.balance).toFixed(2)}</td>
+                                            </tr>`;
+                                $tableBody.append(rowHtml);
+                            });
+
+                            $('#reportTableContainer').removeClass('d-none');
+                            $('#reportSection').addClass('d-none');
+
+                            toastr.success("Customer ledger generated successfully.", "Success");
+                        } else {
+                            $('#reportTableContainer').addClass('d-none');
+                            $('#reportSection').removeClass('d-none');
+                            $('#reportSection p').text("No data found for the selected criteria.");
+                            toastr.info("No data found for the selected criteria.", "Info");
+                        }
+                    },
+                    error: function () {
+                        toastr.error("An error occurred while fetching the customer ledger.", "Error");
+                    },
+                    complete: function () {
+                        $('#generateReport').prop('disabled', false);
+                        $('.btn-loading').hide();
+                        $('.btn-normal').show();
+                    }
+                });
+            });
+
+            // Download PDF: Save current table and filter info to localStorage, then open new page
+            $('#downloadPdf').on('click', function () {
+                // Check if table data is available
+                if ($.trim($('#reportTableBody').html()) === '') {
+                    alert("No data available to print.");
+                    return;
+                }
+
+                // Get the complete table HTML
+                const tableHtml = $('#ledgerTable').prop('outerHTML');
+                // Get current filter values
+                const customerText = $('#CustomerId option:selected').text();
+                const dateRange = $('#dateRange').val();
+
+                // Store these values in localStorage
+                localStorage.setItem("ledgerTableHtml", tableHtml);
+                localStorage.setItem("filterCustomer", customerText);
+                localStorage.setItem("filterDateRange", dateRange);
+
+                // Open the new print-friendly page (controller action)
+                window.open('@Url.Action("PrintCustomerLedger", "SaleReport")', '_blank');
+            });
+
+            $('#sendEmail').on('click', function () {
+                // If no data or user hasn't generated the report, do a check:
+                if ($.trim($('#reportTableBody').html()) === '') {
+                    toastr.info("No data available. Generate the ledger first.");
+                    return;
+                }
+
+                // Show a loading spinner on the button
+                const $btn = $(this);
+                $btn.prop('disabled', true);
+                const originalIcon = $btn.find('i').attr('class');
+                $btn.find('i').removeClass().addClass('fas fa-spinner fa-spin');
+
+                const customerId = $('#CustomerId').val();
+                const dateRange = $('#dateRange').val();
+
+                $.ajax({
+                    url: '@Url.Action("SendCustomerLedgerEmail", "SaleReport")',
+                    type: 'POST',
+                    data: { customerId: customerId, dateRange: dateRange },
+                    success: function (response) {
+                        if (response.success) {
+                            toastr.success(response.message || "Email sent successfully.");
+                        } else {
+                            if (response.noEmail) {
+                                toastr.warning("Selected customer does not have an email address.");
+                            } else {
+                                toastr.error(response.message || "Could not send email.");
+                            }
+                        }
+                    },
+                    error: function () {
+                        toastr.error("An error occurred while sending the email.");
+                    },
+                    complete: function () {
+                        $btn.prop('disabled', false);
+                        $btn.find('i').removeClass().addClass(originalIcon);
+                    }
+                });
+            });
+
+            // Simple Table Search
+            const searchInput = document.getElementById('searchTable');
+            const tableBody = document.getElementById('reportTableBody');
+            const noResultsMessage = document.createElement('tr');
+            noResultsMessage.innerHTML = `
+                        <td colspan="6" class="text-center text-muted">
+                            No matching records found.
+                        </td>`;
+            noResultsMessage.style.display = 'none';
+            tableBody.appendChild(noResultsMessage);
+
+            searchInput.addEventListener('input', function () {
+                const searchTerm = this.value.toLowerCase();
+                const rows = tableBody.querySelectorAll('tr');
+                let visibleCount = 0;
+
+                rows.forEach(row => {
+                    if (row === noResultsMessage) return;
+                    const rowText = row.textContent.toLowerCase();
+                    if (rowText.includes(searchTerm)) {
+                        row.style.display = '';
+                        visibleCount++;
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+
+                noResultsMessage.style.display = (visibleCount === 0) ? '' : 'none';
+            });
+
+            // Refresh table
+            $('#refreshTable').on('click', function () {
+                $('#generateReport').click();
+            });
+
+            // Initialize the Customer dropdown (requires select2 and an endpoint to fetch customers)
+            initializeDropdown("#CustomerId", "customer");
+
+            function initializeDropdown(selector, entityType) {
+                $(selector).select2({
+                    placeholder: `Search for a ${entityType}`,
+                    minimumInputLength: 0,
+                    ajax: {
+                        url: '@Url.Action("GetDropdownData", "StockReport")',
+                        dataType: 'json',
+                        delay: 250,
+                        data: function (params) {
+                            return {
+                                entityType: entityType,
+                                searchTerm: params.term || "",
+                                page: params.page || 1
+                            };
+                        },
+                        processResults: function (data) {
+                            return {
+                                results: [
+                                    { id: "0", text: "All" },
+                                    ...data.items
+                                ],
+                                pagination: {
+                                    more: data.hasMore
+                                }
+                            };
+                        }
+                    }
+                });
+            }
+        });
+
+    </script>
+}

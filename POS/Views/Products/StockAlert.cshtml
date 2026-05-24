@@ -1,0 +1,161 @@
+﻿@{
+    ViewData["Title"] = "Low Stock";
+}
+
+<partial name="_Notification" />
+
+
+<!-- Card container with additional styling for better appearance -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-2">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="Products" asp-action="Index">Products</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">Stock Alert</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a asp-controller="Products" asp-action="Upsert" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-circle-plus">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                            <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"></path>
+                            <path d="M9 12h6"></path>
+                            <path d="M12 9v6"></path>
+                        </svg>
+                    </span>
+                    Download PDF
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4 border border-secondary rounded">
+
+    <!-- Custom Processing Message Container -->
+    <div id="custom-processing-message" class="custom-processing-message justify-content-center position-absolute w-100 h-100" style="display: none;">
+        <div class="spinner-border text-info" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <span class="mt-2 fs-5 text-info">Processing...</span>
+    </div>
+
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="Productlist" class="table border table-striped table-bordered text-nowrap dataTable">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Name</th>
+                        <th>Code</th>
+                        <th>Category</th>
+                        <th>Brand</th>
+                        <th>Cost</th>
+                        <th>In Stock</th>
+                        <th>Unit</th>
+                        <th>Created On</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Script for DataTable and custom processing message handling -->
+<script>
+    $(document).ready(function () {
+        // Track if it's the first load of the table
+        var firstLoad = true;
+
+        var table = $('#Productlist').DataTable({
+            "processing": true,
+            "serverSide": true,
+            "ajax": {
+                "url": "@Url.Action("GetLowStockList", "Products")",
+                "type": "POST",
+                "beforeSend": function () {
+                    if (firstLoad) {
+                        // Show custom processing message before data is loaded for the first time
+                        $('#custom-processing-message').show();
+                    }
+                },
+                "complete": function () {
+                    if (firstLoad) {
+                        // Hide the custom processing message after the first load
+                        $('#custom-processing-message').hide();
+                        firstLoad = false; // Set flag to false after the first load
+                    }
+                },
+                "error": function () {
+                    if (firstLoad) {
+                        $('#custom-processing-message').hide();
+                    }
+                    alert("Error loading data. Please try again.");
+                }
+            },
+            "columns": [
+                {
+                    "data": "imageUrl",
+                    "render": function (data, type, row) {
+                        if (data) {
+                            return `<img src="${data}" class="rounded-circle" width="40" height="40" alt="Product Image">`;
+                        }
+                        return `<img src="/images/products/default.jpg" class="rounded-circle" width="40" height="40" alt="Default Image">`;
+                    }
+                },
+                { "data": "name" },
+                { "data": "code" },
+                { "data": "category" },
+                { "data": "brand" },
+                {
+                    "data": "productCost",
+                    "type": "num", // Ensure sorting treats it as a number
+                },
+                {
+                    "data": "availableQuantity",
+                    "type": "num", // Ensure sorting treats it as a number
+                },
+                {
+                    "data": "unit",
+                },
+                {
+                    "data": "addedDateTime",
+                    "render": function (data, type, row) {
+                        if (data) {
+                            let date = new Date(data);
+                            if (type === 'display' || type === 'filter') {
+                                // Formatting date for display as dd MMM, yyyy
+                                let day = String(date.getDate()).padStart(2, '0');
+                                let month = date.toLocaleString('en-US', { month: 'short' });
+                                let year = date.getFullYear();
+                                let formattedDate = `${day} ${month}, ${year}`;
+                                return `<div>${formattedDate}</div>`;
+                            }
+                            // For sorting purposes, return ISO string format (YYYY-MM-DD)
+                            return date.toISOString();
+                        }
+                        return '';
+                    }
+                }
+            ],
+            "responsive": true,
+            "autoWidth": false,
+            "language": {
+                "processing": "Processing..." // Default processing message for subsequent loads
+            }
+        });
+
+    });
+
+</script>
+
+

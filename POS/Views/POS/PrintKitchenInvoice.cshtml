@@ -1,0 +1,342 @@
+﻿@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var companyName = defaultSetting?.CompanyName ?? "OBEJOR COMPUTERS";
+    var companyPhone = defaultSetting?.CompanyPhone ?? "+923254159372";
+    var companyAddress = defaultSetting?.Address ?? "123 Your Street";
+    var companyWebsite = defaultSetting?.DevelopedBy ?? "DynSof";
+}
+
+@{
+    Layout = "~/Views/Shared/_LayoutPOS.cshtml";
+    ViewData["Title"] = "Kitchen Order Ticket";
+}
+
+@model POS.ViewModels.KitchenOrderView
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kitchen Order Ticket</title>
+    <style>
+        /* Global Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        body {
+            background: #f5f5f5;
+            display: flex;
+            justify-content: left;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 0px;
+        }
+
+        /* Ticket Container */
+        .ticket-container {
+            width: 85mm;
+            background: #fff;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid #e0e0e0;
+            margin-left: 10px;
+        }
+
+        /* Minimalist Header */
+        .ticket-header {
+            background: #fff;
+            padding: 15px 20px 10px;
+            color: #333;
+            text-align: center;
+            position: relative;
+            border-bottom: 4px solid #ff6b35;
+        }
+
+        .restaurant-name {
+            font-family: 'Roboto Condensed', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            color: #2c3e50;
+        }
+
+        .order-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #ff6b35;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin: 10px 0;
+        }
+
+        /* Order Info */
+        .order-info {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #777;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+
+        .info-value {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .order-id {
+            color: #ff6b35;
+            font-weight: 700;
+        }
+
+        .order-type {
+            background: #ff6b35;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+
+        /* Order Status */
+        .order-status {
+            background: #2c3e50;
+            color: white;
+            padding: 10px 20px;
+            text-align: center;
+            font-weight: 600;
+            position: relative;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+
+        /* Order Items */
+        .order-items {
+            padding: 0px 10px;
+            background: #f9f9f9;
+        }
+
+        .items-header {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #333;
+            border-bottom: 1px solid #999999;
+        }
+
+        .item-column {
+            width: 70%;
+        }
+
+        .qty-column {
+            width: 30%;
+            text-align: right;
+        }
+
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            font-size: 0.9rem;
+            color: #333;
+            border-bottom: 1px solid #999999;
+        }
+
+        .item-name {
+            width: 85%;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .item-qty {
+            width: 15%;
+            text-align: right;
+            font-weight: 700;
+            color: #ff6b35;
+        }
+
+        /* Added Border to Separate Products */
+        .item-row:not(:last-child) {
+            border-bottom: 1px solid #999999;
+        }
+
+        /* Enhancing the Hover Effect */
+        .item-row:hover {
+            background-color: #f1f1f1;
+            cursor: pointer;
+        }
+
+        /* Footer */
+        .ticket-footer {
+            padding: 15px 20px;
+            text-align: center;
+            background: #f8f9fa;
+            border-top: 1px solid black;
+            margin-top:-1px;
+        }
+
+        .timestamp {
+            font-size: 0.7rem;
+            color: #777;
+            font-weight: 300;
+        }
+
+        .footer-note {
+            font-size: 0.75rem;
+            color: #ff6b35;
+            font-weight: 600;
+            margin-top: 5px;
+            text-transform: uppercase;
+        }
+
+        /* Print-specific styles */
+        @@media print {
+            body {
+                background: none;
+                padding: 0;
+                margin: 0;
+            }
+
+            .ticket-container {
+                width: 85mm;
+                margin: 0;
+                box-shadow: none;
+                border-radius: 0;
+                border: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ticket-container">
+        <!-- Minimalist Header -->
+        <div class="ticket-header">
+            <div class="restaurant-name">DAATA FOOD</div>
+            <div class="order-title">Kitchen Order Ticket</div>
+        </div>
+
+        <!-- Order Info -->
+        <div class="order-info">
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">Order ID</div>
+                    <div class="info-value order-id">#ORD-@Model.OrderID</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Order Time</div>
+                    <div class="info-value">@Model.OrderTime.ToString("hh:mm tt")</div>
+                </div>
+                @if (@Model.TableNumber == "Delivery")
+                {
+                    <div class="info-item">
+                        <div class="info-label">Order Type</div>
+                        <div class="info-value">
+                            <span class="order-type">DELIVERY</span>
+                        </div>
+                    </div>
+
+                    <div class="info-item">
+                        <div class="info-label">Table Number</div>
+                        <div class="info-value">-</div>
+                    </div>
+
+                    <div class="info-item">
+                        <div class="info-label">Customer</div>
+                        <div class="info-value">@Model.CustomerName</div>
+                    </div>
+
+                    <div class="info-item">
+                        <div class="info-label">Phone Number</div>
+                        <div class="info-value">@Model.PhoneNumber</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="info-item">
+                        <div class="info-label">Order Type</div>
+                        <div class="info-value">
+                            <span class="order-type">DINE-IN</span>
+                        </div>
+                    </div>
+
+                    <div class="info-item">
+                        <div class="info-label">Table Number</div>
+                        <div class="info-value">
+                            <span class="order-type">@Model.TableNumber</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Order Status -->
+        <div class="order-status">
+            <div>ORDER STATUS : <strong>@Model.Status</strong></div>
+        </div>
+
+        <!-- Order Items -->
+        <div class="order-items">
+            <div class="items-header">
+                <div class="item-column">ITEM</div>
+                <div class="qty-column">QTY</div>
+            </div>
+            @foreach (var item in Model.Items)
+            {
+                <div class="item-row">
+                    <div class="item-name">@item.ItemName</div>
+                    <div class="item-qty">@item.Quantity.ToString("0")</div>
+                </div>
+            }
+        </div>
+
+        <!-- Footer -->
+        <div class="ticket-footer">
+            <div class="timestamp">Printed: @DateTime.Now.ToString("MM/dd/yyyy HH:mm tt")</div>
+            <div class="footer-note">Prepare with care • Serve with pride</div>
+        </div>
+    </div>
+
+    <script>
+        // Automatically trigger the print dialog on page load and close the tab afterward
+        window.onload = function () {
+            window.print();
+            window.onafterprint = function () {
+                window.close();
+            };
+        };
+    </script>
+
+</body>
+</html>

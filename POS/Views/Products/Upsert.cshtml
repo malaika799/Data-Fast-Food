@@ -1,0 +1,396 @@
+﻿@model Products
+
+@{
+    ViewData["Title"] = Model.ProductId == 0 ? "Add New Product" : "Edit Product";
+}
+
+<partial name="_Notification" />
+
+<!-- Page Header -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-4">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="Products" asp-action="Index">Products</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <span class="icon-item-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-list-details">
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                                <path d="M13 5h8"></path>
+                                <path d="M13 9h5"></path>
+                                <path d="M13 15h8"></path>
+                                <path d="M13 19h5"></path>
+                                <path d="M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                                <path d="M3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                            </svg>
+                        </span>
+                    </span>
+                    Product List
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upsert Product Form -->
+<form asp-action="Upsert" method="post" enctype="multipart/form-data">
+    <div class="card mt-4 border border-secondary rounded">
+        <div class="card-body p-4">
+
+            <!-- Hidden field for ProductId -->
+            <input type="hidden" asp-for="ProductId" />
+            <input type="hidden" asp-for="ImageUrl" />
+
+            <!-- Single Row with Multiple Columns -->
+            <div class="row">
+                <!-- Product Information Fields using asp-for Tag Helpers -->
+                <div class="col-md-8 mb-3">
+                    <label asp-for="Name" class="form-label fw-semibold"></label>
+                    <input asp-for="Name" class="form-control" placeholder="Enter product name" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Code" class="form-label fw-semibold"></label>
+                    <input asp-for="Code" class="form-control" placeholder="Enter product code" />
+                    <span asp-validation-for="Code" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="CategoryId" class="form-label"></label>
+                    <select asp-for="CategoryId" class="form-control select2-dropdown text-uppercase" id="CategoryId" style="width: 100%;">
+                        <option value="">-- Search for a Category --</option>
+                    </select>
+                    <span asp-validation-for="CategoryId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="BrandId" class="form-label"></label>
+                    <select asp-for="BrandId" class="form-control select2-dropdown text-uppercase" id="BrandId" style="width: 100%;">
+                        <option value="">-- Search for a Unit --</option>
+                    </select>
+                    <span asp-validation-for="BrandId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="UnitId" class="form-label"></label>
+                    <select asp-for="UnitId" class="form-control select2-dropdown text-uppercase" id="UnitId" style="width: 100%;">
+                        <option value="">-- Search for a Unit --</option>
+                    </select>
+                    <span asp-validation-for="UnitId" class="text-danger"></span>
+                </div>
+
+                <!-- Pricing Information Fields -->
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="ProductCost" class="form-label fw-semibold"></label>
+                    <input type="number" asp-for="ProductCost" class="form-control" placeholder="Enter product cost" />
+                    <span asp-validation-for="ProductCost" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="ProductPrice" class="form-label fw-semibold"></label>
+                    <input type="number" asp-for="ProductPrice" class="form-control" placeholder="Enter product price" />
+                    <span asp-validation-for="ProductPrice" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="TaxType" class="form-label fw-semibold"></label>
+                    <select asp-for="TaxType" class="form-select">
+                        <option value="Exclusive">Exclusive</option>
+                        <option value="Inclusive">Inclusive</option>
+                    </select>
+                    <span asp-validation-for="TaxType" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="TaxValue" class="form-label fw-semibold"></label>
+                    <input type="number" asp-for="TaxValue" class="form-control" placeholder="Enter tax value" />
+                    <span asp-validation-for="TaxValue" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="QuantityAlert" class="form-label fw-semibold"></label>
+                    <input type="number" asp-for="QuantityAlert" class="form-control" placeholder="Enter quantity alert" />
+                    <span asp-validation-for="QuantityAlert" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="BarcodeSymbology" class="form-label fw-semibold"></label>
+                    <select asp-for="BarcodeSymbology" class="form-select">
+                        <option value="">Select Barcode Type</option>
+                        <option value="Code128">Code 128</option>
+                        <option value="Code39">Code 39</option>
+                    </select>
+                    <span asp-validation-for="BarcodeSymbology" class="text-danger"></span>
+                </div>
+
+                <!-- Description Field -->
+                <div class="col-md-8 mb-3">
+                    <label asp-for="Description" class="form-label fw-semibold"></label>
+                    <textarea asp-for="Description" class="form-control" rows="4" placeholder="Enter your note here..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+
+                <!-- Image Upload Field -->
+                <div class="col-md-4 mb-3">
+                    <label asp-for="ImageUrl" class="form-label fw-semibold">Product Image</label>
+                    <input asp-for="ImageUrl" type="file" class="form-control" id="ProductImage" name="ProductImage" accept="image/*" onchange="previewImage(event)" />
+                    <small class="text-muted">Max file size: 1 MB. Supported formats: JPG, PNG, GIF.</small>
+                </div>
+
+                <!-- Image Preview Section -->
+                <div class="col-md-12 mb-3">
+                    <div id="imagePreviewContainer" class="image-preview-container position-relative">
+                        <!-- Show existing image if available -->
+                        <img id="imagePreview" src="@(string.IsNullOrEmpty(Model.ImageUrl) ? "/images/products/default.jpg" : Model.ImageUrl)" alt="Image Preview" class="image-preview" style="display: block;" />
+                        <div id="imageInfo" class="image-info position-absolute">
+                            <span id="ImageUrlize" class="badge bg-dark text-light"></span>
+                        </div>
+                        <!-- Remove Icon (Using ti-trash Icon) -->
+                        <button id="removeImageButton" type="button" class="btn btn-danger btn-sm position-absolute" style="top: 66px; left: 66px;" onclick="removeImage()">
+                            <i class="ti ti-trash fs-5" style="margin-left: -2px;"></i> <!-- Trash Icon -->
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Submit and Cancel Buttons -->
+            <div class="d-flex justify-content-end gap-3 mt-4">
+                <button type="submit" class="btn btn-primary">Submit</button>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-light-danger text-danger">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+
+<!-- CSS for Image Preview Container and Remove Icon -->
+<style>
+    .image-preview-container {
+        width: 100px;
+        height: 100px;
+        border: 2px dashed #ddd;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        position: relative;
+        margin-top: 10px;
+    }
+
+    .image-preview {
+        max-width: 100%;
+        max-height: 100%;
+        display: none;
+        border-radius: 5px;
+    }
+
+    .image-info {
+        top: 5px;
+        right: 5px;
+        background: rgba(0, 0, 0, 0.6);
+        border-radius: 5px;
+    }
+
+    .image-preview-container:hover .image-info {
+        display: block;
+    }
+
+    #removeImageButton {
+        cursor: pointer;
+        background-color: #f44336;
+        border: none;
+        font-size: 18px;
+        width: 30px;
+        height: 30px;
+        text-align: center;
+        line-height: 24px;
+        border-radius: 50%;
+        color: #fff; /* Change text color to white for contrast */
+        top: 5px; /* Positioned to the top */
+        left: 5px; /* Positioned to the left */
+        display: none; /* Hidden by default */
+        position: absolute;
+    }
+
+        #removeImageButton i {
+            font-size: 14px; /* Set the icon size */
+        }
+
+        #removeImageButton:hover {
+            background-color: #d32f2f;
+        }
+</style>
+
+<!-- JavaScript for Image Preview and Remove Functionality -->
+<script>
+
+    $(document).ready(function () {
+
+        // Initialize Select2
+        initializeDropdown("#CategoryId", "category", "@ViewData["SelectedCategoryId"]");
+        initializeDropdown("#BrandId", "brand", "@ViewData["SelectedBrandId"]");
+        initializeDropdown("#UnitId", "unit", "@ViewData["SelectedUnitId"]");
+
+        function initializeDropdown(selector, entityType, selectedId) {
+            $(selector).select2({
+                placeholder: `Search for a ${entityType}`,
+                minimumInputLength: 0,
+                ajax: {
+                    url: '@Url.Action("GetDropdownData", "Products")',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) {
+                        return {
+                            entityType: entityType,
+                            searchTerm: params.term || "",
+                            page: params.page || 1
+                        };
+                    },
+                    processResults: function (data) {
+                        return {
+                            results: data.items,
+                            pagination: {
+                                more: data.hasMore
+                            }
+                        };
+                    }
+                }
+            });
+
+            // Set the selected value if it's provided
+            if (selectedId) {
+                $.ajax({
+                    url: '@Url.Action("GetItemById", "Products")',
+                    data: { id: selectedId, entityType: entityType },
+                    success: function (item) {
+                        if (item) {
+                            var option = new Option(item.text, item.id, true, true);
+                            $(selector).append(option).trigger('change');
+                        }
+                    }
+                });
+            }
+        }
+    });
+
+
+    function previewImage(event) {
+        var imagePreview = document.getElementById('imagePreview');
+        var imageInfo = document.getElementById('imageInfo');
+        var ImageUrlizeBadge = document.getElementById('ImageUrlize');
+        var file = event.target.files[0];
+        var removeButton = document.getElementById('removeImageButton');
+
+        // Check if a file is selected and if it is an image
+        if (file && file.type.startsWith("image/")) {
+            // Validate file size (max 1MB)
+            if (file.size > 1024 * 1024) {
+                // Clear any existing toastr messages
+                toastr.clear();
+                toastr.error("File size exceeds 1 MB. Please select a smaller file.", "File Size Error");
+                event.target.value = ""; // Clear the file input
+                return;
+            }
+
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                imagePreview.src = e.target.result;
+                imagePreview.style.display = 'block';
+                imageInfo.style.display = 'block';
+                ImageUrlizeBadge.textContent = (file.size / 1024).toFixed(2) + ' KB'; // Show file size
+                removeButton.style.display = 'block'; // Show the remove button
+            };
+            reader.readAsDataURL(file);
+        } else {
+
+            // Clear any existing toastr messages
+            toastr.clear();
+
+            toastr.error("Please upload a valid image file (JPG, PNG, GIF).", "File Format Error");
+            event.target.value = ""; // Clear the file input
+            imagePreview.style.display = 'none';
+            imageInfo.style.display = 'none';
+            removeButton.style.display = 'none';
+        }
+    }
+
+    function removeImage() {
+
+        var imagePreview = document.getElementById('imagePreview');
+        var imageInfo = document.getElementById('imageInfo');
+        var imageInput = document.getElementById('ProductImage');
+        var removeButton = document.getElementById('removeImageButton');
+        var imageUrlInput = document.querySelector('input[name="ImageUrl"]');
+
+        var currentImageUrl = imageUrlInput.value;
+
+        // Check if the current image is not the default image
+        if (currentImageUrl && !currentImageUrl.includes("default.jpg")) {
+            // Send AJAX request to delete the image from the server
+            $.ajax({
+                url: '@Url.Action("DeleteImage", "Products")',
+                type: 'POST',
+                data: {
+                    imageUrl: currentImageUrl
+                },
+                success: function (response) {
+                    if (response.success) {
+                        // Set the preview image to the default
+                        var defaultImageUrl = "/images/products/default.jpg";
+                        imagePreview.src = defaultImageUrl;
+
+                        // Clear the file input
+                        imageInput.value = "";
+
+                        // Set the hidden ImageUrl input to the default image URL
+                        imageUrlInput.value = defaultImageUrl;
+                        toastr.clear();
+                        toastr.success("Image removed successfully.", "Image Removed");
+                    } else {
+                        toastr.clear();
+                        toastr.error(response.message, "Error");
+                    }
+                },
+                error: function () {
+                    toastr.clear();
+                    toastr.error("An error occurred while deleting the image.", "Error");
+                }
+            });
+        } else {
+            // If the current image is the default image, just reset the preview and input fields
+            var defaultImageUrl = "/images/products/default.jpg";
+            imagePreview.src = defaultImageUrl;
+            imageInput.value = "";
+            imageUrlInput.value = defaultImageUrl;
+        }
+
+        imageInfo.style.display = 'none';
+        removeButton.style.display = 'none';
+    }
+
+    window.onload = function () {
+        var imagePreview = document.getElementById('imagePreview');
+        var removeButton = document.getElementById('removeImageButton');
+
+        // Check if the displayed image is the default image
+        if (imagePreview.src.includes("default.jpg")) {
+            removeButton.style.display = 'none'; // Hide remove button if default image is shown
+        } else {
+            removeButton.style.display = 'block'; // Show remove button for custom ImageUrl
+        }
+    };
+
+</script>

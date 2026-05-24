@@ -1,0 +1,219 @@
+﻿@{
+    Layout = null;
+}
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var companyName = defaultSetting?.CompanyName ?? "[Company Name]";
+    var companyAddress = defaultSetting?.Address ?? "[Street Address]";
+    var companyPhone = defaultSetting?.CompanyPhone ?? "(000) 000-0000";
+    var companyWebsite = defaultSetting?.DevelopedBy ?? "www.example.com";
+    ViewData["LogoPath"] = defaultSetting?.LogoPath ?? "~/img/stockicon.png";
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$";
+    var isCurrencyIconRightSide = defaultSetting?.IsCurrencyIconRightSide ?? false;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Print Customer Ledger</title>
+
+    <style>
+        /* ========== PAGE & PRINT SETTINGS ========== */
+        @@page {
+            size: A4;
+            margin: 10mm;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', Arial, sans-serif;
+            font-size: 10pt;
+            color: #333;
+            background-color: #f2f2f2;
+        }
+
+        /* ========== CONTAINER ========== */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        /* ========== HEADER AREA ========== */
+        .header {
+            display: flex;
+            align-items: flex-start; /* Align all items at the top */
+            justify-content: space-between;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+            .header .left {
+                flex: 1;
+                font-size: 10pt;
+            }
+
+                .header .left .company-name {
+                    font-size: 14pt;
+                    font-weight: 600;
+                    margin-bottom: 10px;
+                }
+
+            .header .center {
+                flex: 1;
+                text-align: center;
+            }
+
+                .header .center img {
+                    max-height: 60px; /* Increase logo size */
+                    display: block;
+                    margin: 0 auto 5px;
+                }
+
+            .header .right {
+                text-align: right;
+                font-size: 10pt;
+                margin-top: -16px;
+                flex: 1;
+            }
+
+                .header .right .report-title {
+                    font-size: 14pt;
+                    font-weight: 600;
+                    margin-bottom: 10px;
+                }
+
+            .header p {
+                margin: 3px 0;
+            }
+
+        /* ========== TABLE STYLES ========== */
+        .table-container {
+            margin-bottom: 20px;
+            overflow-x: auto; /* Horizontal scroll if table is too wide */
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+
+        thead th {
+            background-color: #FA896B; /* Primary color for table header */
+            color: #fff;
+            font-weight: 600;
+            padding: 10px;
+            border: 1px solid #FA896B;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        tbody tr:hover {
+            background-color: #f1f1f1; /* Optional subtle hover effect */
+        }
+
+        td {
+            padding: 10px; /* Slightly larger padding */
+            border: 1px solid #ddd;
+            vertical-align: middle;
+        }
+
+        tfoot td {
+            font-weight: 600;
+            background-color: #f0f0f0;
+            border-top: 2px solid #FA896B;
+        }
+
+        /* ========== FOOTER ========== */
+        .footer {
+            text-align: center;
+            font-size: 9pt;
+            color: #777;
+            margin-top: 25px;
+        }
+
+        /* ========== PRINT-ONLY ADJUSTMENTS ========== */
+        @@media print {
+            .container {
+                box-shadow: none;
+                border-radius: 0;
+                margin: 0;
+            }
+
+            body {
+                background-color: #fff;
+            }
+        }
+    </style>
+
+    <script>
+        // Auto-print when the page loads
+        window.onload = function () {
+            window.print();
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+
+        <!-- ========== HEADER ========== -->
+        <div class="header">
+            <!-- Left: Company Details -->
+            <div class="left">
+                <div class="company-name">@companyName</div>
+                <p>@companyAddress</p>
+                <p>Phone: @companyPhone</p>
+            </div>
+
+            <!-- Center: Logo -->
+            <div class="center">
+                <img src="@Url.Content(ViewData["LogoPath"]?.ToString() ?? "~/img/stockicon.png" )" alt="Company Logo" style="height: 60px;" />
+            </div>
+
+            <!-- Right: Report Title & Details -->
+            <div class="right">
+                <h2 class="report-title">SUPPLIER LEDGER</h2>
+                <p><strong></strong> <span id="filterDateRange"></span></p>
+                <p><strong></strong> <span id="filterCustomer"></span></p>
+            </div>
+        </div>
+        <!-- END HEADER -->
+        <!-- ========== TABLE CONTAINER ========== -->
+        <div class="table-container" id="tableContainer">
+            <!-- The ledger table will be injected here from localStorage -->
+        </div>
+
+        <!-- ========== FOOTER ========== -->
+        <div class="footer">
+            <p>Generated on: @DateTime.Now.ToString("MM/dd/yyyy")</p>
+        </div>
+    </div>
+
+    <script>
+        // Retrieve the stored ledger table and filter values from localStorage
+        const tableHtml = localStorage.getItem("ledgerTableHtml");
+        const customer = localStorage.getItem("filterCustomer") || "All Customers";
+        const dateRange = localStorage.getItem("filterDateRange") || "";
+
+        // Populate the print page
+        document.getElementById("tableContainer").innerHTML = tableHtml;
+        document.getElementById("filterCustomer").innerText = customer;
+        document.getElementById("filterDateRange").innerText = dateRange;
+    </script>
+</body>
+</html>

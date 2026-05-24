@@ -1,0 +1,373 @@
+﻿@{
+    ViewData["Title"] = "Sale Return List";
+}
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$"; // Default to "$" if no symbol is available
+    var isCurrencyIconRightSide = defaultSetting?.IsCurrencyIconRightSide ?? false; // For right/left positioning
+}
+
+<partial name="_Notification" />
+
+<!-- Card container for better appearance -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-2">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="SaleReturn" asp-action="Index">Sale Returns</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">Index</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4 border border-secondary rounded">
+
+    <!-- Custom Processing Message Container -->
+    <div id="custom-processing-message" class="custom-processing-message justify-content-center position-absolute w-100 h-100" style="display: none;">
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <h4 class="text-primary" style="margin-left:-20px; margin-top:10px">Loading...</h4>
+    </div>
+
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="SaleReturnList" class="table border table-striped table-bordered text-nowrap dataTable">
+                <thead>
+                    <tr>
+                        <th>Return Date</th>
+                        <th>Customer</th>
+                        <th>Store</th>
+                        <th>Status</th>
+                        <th>Grand Total</th>
+                        <th>Paid</th>
+                        <th>Payment Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal fade" id="addPaymentModal" tabindex="-1" aria-labelledby="addPaymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addPaymentModalLabel">Add Payment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addPaymentForm">
+                    <div class="row">
+
+                        <input type="hidden" id="SaleReturnId" name="SaleReturnId" />
+
+                        <!-- Payable Amount -->
+                        <div class="col-md-6 mb-3">
+                            <label for="amount" class="form-label">Amount To Refund :</label>
+                            <div class="input-group">
+                                <span class="input-group-text">@currencySymbol</span>
+                                <input type="number" id="payableamount" readonly name="PayableAmount" placeholder="Enter Amount" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <!-- Payment Type -->
+                        <div class="col-md-6 mb-3">
+                            <label for="paymentType" class="form-label">Payment Type</label>
+                            <select id="paymentType" name="PaymentType" class="form-select" required>
+                                <option value="Cash">Cash</option>
+                                <option value="Bank Transfer">Bank Transfer</option>
+                                <option value="Cheque">Cheque</option>
+                            </select>
+                        </div>
+
+                        <!-- Amount -->
+                        <div class="col-md-6 mb-3">
+                            <label for="amount" class="form-label">Refund Amount</label>
+                            <div class="input-group">
+                                <span class="input-group-text">@currencySymbol</span>
+                                <input type="number" id="amount" name="Amount" placeholder="Enter Amount" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <!-- Balance -->
+                        <div class="col-md-6 mb-3">
+                            <label for="amount" class="form-label">Balance</label>
+                            <div class="input-group">
+                                <span class="input-group-text">@currencySymbol</span>
+                                <input type="number" id="balance" readonly name="Balance" placeholder="0.00" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <!-- Remarks -->
+                        <div class="col-md-12 mb-3">
+                            <label for="remarks" class="form-label">Remarks</label>
+                            <textarea id="remarks" name="Remarks" class="form-control" placeholder="Enter remarks (Optional)"></textarea>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="submitAddPayment()">Save Payment</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        var table = $('#SaleReturnList').DataTable({
+            "processing": true,
+            "serverSide": true,
+            "deferRender": true, // Improves performance
+            "scrollY": '300px', // Enable vertical scrolling
+            "scrollX": true,    // Enable horizontal scrolling
+            "scrollCollapse": true, // Allow table to collapse if less data
+            "pageLength": 10, // Set default page length
+            "ajax": {
+                "url": '@Url.Action("GetReturnList","SaleReturn")',
+                "type": "POST",
+                "beforeSend": function () {
+                    $('#custom-processing-message').show();
+                },
+                "complete": function () {
+                    $('#custom-processing-message').hide();
+                },
+                "error": function (jqXHR) {
+                    $('#custom-processing-message').hide();
+                    console.error(jqXHR.responseText);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Error loading data. Please try again.'
+                    });
+                }
+            },
+            "columns": [
+                {
+                    "data": "returnDate",
+                    "render": function (data) {
+                        return new Date(data).toLocaleDateString();
+                    }
+                },
+                { "data": "customerName" },
+                { "data": "storeName" },
+                {
+                    "data": "status",
+                    "render": function (data) {
+                        let statusClass = data === "Completed" ? "bg-success text-white" : "bg-danger text-white";
+                        return `<span class="badge fw-semibold py-1 w-90 ${statusClass}">${data}</span>`;
+                    }
+                },
+                {
+                    "data": "totalRefund",
+                    "render": function (data) {
+                        return `@currencySymbol ${parseFloat(data).toFixed(2)}`;
+                    }
+                },
+                {
+                    "data": "paidAmount",
+                    "render": function (data) {
+                        return `@currencySymbol ${parseFloat(data).toFixed(2)}`;
+                    }
+                },
+                {
+                    "data": "paymentStatus",
+                    "render": function (data) {
+                        let paymentClass = data === "Refunded" ? "bg-success text-white" : "bg-warning text-white";
+                        return `<span class="badge fw-semibold py-1 w-90 ${paymentClass}">${data}</span>`;
+                    }
+                },
+                {
+                    "data": null,
+                    "orderable": false,
+                    "searchable": false,
+                    "render": function (data, type, row) {
+                        return `
+                                <div class="d-flex gap-2">
+                                    <a href="@Url.Action("Upsert", "SaleReturn")/${row.id}" class="text-info edit"><i class="ti ti-edit fs-5"></i></a>
+                                    <a href="javascript:void(0)" class="text-danger delete" data-id="${row.id}"><i class="ti ti-trash fs-5"></i></a>
+                                </div>
+                            `;
+                    }
+                }
+            ],
+            "responsive": true,
+            "autoWidth": false,
+            "language": {
+                "processing": "Processing..."
+            }
+        });
+
+        // Handle delete action
+        $('#SaleReturnList').on('click', '.delete', function () {
+            var id = $(this).data('id');
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "You won't be able to revert this!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: `@Url.Action("Delete","SaleReturn")/${id}`,
+                        type: "POST",
+                        success: function () {
+                            table.ajax.reload();
+                            toastr.success('Return deleted successfully.');
+                        },
+                        error: function (jqXHR) {
+                            console.error(jqXHR.responseText);
+                            toastr.error('Failed to delete the return.');
+                        }
+                    });
+                }
+            });
+        });
+    });
+
+</script>
+
+
+
+@*<script>
+    $(document).ready(function () {
+        var table = $('#SaleReturnList').DataTable({
+            "processing": true,
+            "serverSide": true,
+            "deferRender": true, // Improves performance
+            "scrollY": '300px', // Enable vertical scrolling
+            "scrollX": true,    // Enable horizontal scrolling
+            "scrollCollapse": true, // Allow table to collapse if less data
+            "pageLength": 10, // Set default page length
+            "ajax": {
+                "url": "/SaleReturn/GetReturnList", // Adjusted to a fixed route for reliability
+                "type": "POST",
+                "beforeSend": function () {
+                    $('#custom-processing-message').show();
+                },
+                "complete": function () {
+                    $('#custom-processing-message').hide();
+                },
+                "error": function (jqXHR) {
+                    $('#custom-processing-message').hide();
+                    console.error(jqXHR.responseText);
+                    alert("Error loading data. Please try again.");
+                }
+            },
+            "columns": [
+                {
+                    "data": "returnDate",
+                    "render": function (data) {
+                        return new Date(data).toLocaleDateString();
+                    }
+                },
+                { "data": "customerName" },
+                { "data": "storeName" },
+                {
+                    "data": "status",
+                    "render": function (data) {
+                        let statusClass = data === "Completed" ? "bg-success text-white" : "bg-danger text-white";
+                        return `<span class="badge fw-semibold py-1 w-90 ${statusClass}">${data}</span>`;
+                    }
+                },
+                {
+                    "data": "totalRefund",
+                    "render": function (data) {
+                        return `@currencySymbol ${parseFloat(data).toFixed(2)}`;
+                    }
+                },
+                {
+                    "data": "paidAmount",
+                    "render": function (data) {
+                        return `@currencySymbol ${parseFloat(data).toFixed(2)}`;
+                    }
+                },
+                {
+                    "data": "paymentStatus",
+                    "render": function (data) {
+                        let paymentClass = data === "Refunded" ? "bg-success text-white" : "bg-warning text-white";
+                        return `<span class="badge fw-semibold py-1 w-90 ${paymentClass}">${data}</span>`;
+                    }
+                },
+                {
+                    "data": null,
+                    "render": function (data, type, row) {
+                        return `
+                                <div class="d-flex justify-content-center">
+                                    <a href="/SaleReturn/Upsert/${row.id}" class="btn btn-primary btn-sm me-2">Edit</a>
+                                    <button class="btn btn-danger btn-sm delete" data-id="${row.id}">Delete</button>
+                                </div>
+                            `;
+                    }
+                }
+            ]
+        });
+
+        // Handle delete action
+        $('#SaleReturnList').on('click', '.delete', function () {
+            var id = $(this).data('id');
+            if (confirm('Are you sure you want to delete this return?')) {
+                $.ajax({
+                    url: `/SaleReturn/Delete/${id}`,
+                    type: "POST",
+                    success: function () {
+                        table.ajax.reload();
+                        alert('Return deleted successfully.');
+                    },
+                    error: function (jqXHR) {
+                        console.error(jqXHR.responseText);
+                        alert('Failed to delete the return.');
+                    }
+                });
+            }
+        });
+    });
+
+    function submitAddPayment() {
+        const returnId = $('#SaleReturnId').val();
+        const refundAmount = parseFloat($('#amount').val());
+        const paymentType = $('#paymentType').val();
+        const remarks = $('#remarks').val();
+
+        $.ajax({
+            url: "/SaleReturn/AddPayment",
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify({
+                returnId,
+                refundAmount,
+                paymentType,
+                remarks
+            }),
+            success: function () {
+                alert('Payment added successfully.');
+                $('#addPaymentModal').modal('hide');
+                $('#SaleReturnList').DataTable().ajax.reload();
+            },
+            error: function (jqXHR) {
+                console.error(jqXHR.responseText);
+                alert('Failed to add payment.');
+            }
+        });
+    }
+</script>
+*@

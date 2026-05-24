@@ -1,0 +1,132 @@
+﻿@model Employee
+
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Add New Employee" : "Edit Employee";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<partial name="_Notification" />
+
+<!-- Page Header -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-4">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="Employee" asp-action="Index">Employees</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a asp-controller="Employee" asp-action="Index" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <span class="icon-item-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-list-details">
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                                <path d="M13 5h8"></path>
+                                <path d="M13 9h5"></path>
+                                <path d="M13 15h8"></path>
+                                <path d="M13 19h5"></path>
+                                <path d="M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                                <path d="M3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                            </svg>
+                        </span>
+                    </span>
+                    Employee List
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upsert Employee Form -->
+<form asp-action="Upsert" method="post" enctype="multipart/form-data">
+    <div class="card mt-4 border border-secondary rounded">
+        <div class="card-body p-4">
+
+            <!-- Hidden field for EmployeeId -->
+            <input type="hidden" asp-for="Id" />
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for=" FirstName" class="form-label fw-semibold"></label>
+                    <input asp-for=" FirstName" class="form-control" placeholder="Enter your first name" />
+                    <span asp-validation-for=" FirstName" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for=" LastName" class="form-label fw-semibold"></label>
+                    <input asp-for=" LastName" class="form-control" placeholder="Enter your last name" />
+                    <span asp-validation-for=" LastName" class="text-danger"></span>
+                </div>
+                
+                <div class="col-md-4 mb-3">
+                    <label asp-for=" PhoneNumber" class="form-label fw-semibold"></label>
+                    <input asp-for=" PhoneNumber" class="form-control" placeholder="03xx xxxxxxx" />
+                    <span asp-validation-for=" PhoneNumber" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-8 mb-3">
+                    <label asp-for="Email" class="form-label fw-semibold"></label>
+                    <input asp-for="Email" class="form-control" placeholder="Email..." />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for=" DateOfBirth" class="form-label fw-semibold"></label>
+                    <input asp-for=" DateOfBirth" class="form-control" placeholder=" " />
+                    <span asp-validation-for=" DateOfBirth" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for=" HireDate" class="form-label fw-semibold"></label>
+                    <input asp-for=" HireDate" class="form-control" placeholder=" " />
+                    <span asp-validation-for=" HireDate" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for=" Position" class="form-label fw-semibold"></label>
+                    <input asp-for=" Position" class="form-control" placeholder="Position..." />
+                    <span asp-validation-for=" Position" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for=" Department" class="form-label fw-semibold"></label>
+                    <input asp-for=" Department" class="form-control" placeholder="Department..." />
+                    <span asp-validation-for=" Department" class="text-danger"></span>
+                </div>
+
+                <!-- Submit and Cancel Buttons -->
+                <div class="d-flex justify-content-end gap-3 mt-4">
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                    <a asp-controller="Employee" asp-action="Index" class="btn btn-light-danger text-danger">Cancel</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+<script>
+    $(document).ready(function () {
+        // Initialize date pickers
+        $('input[asp-for="DateOfBirth"], input[asp-for="HireDate"]').datepicker({
+            format: 'yyyy-mm-dd',
+            autoclose: true,
+            todayHighlight: true
+        });
+
+
+        // if (selectedId) {
+        //         $.ajax({
+        //             url: '@Url.Action("GetItemById", "Employees")',
+        //             data: { id: selectedId, entityType: entityType },
+        //             success: function (item) {
+        //                 if (item) {
+        //                     var option = new Option(item.text, item.id, true, true);
+        //                     $(selector).append(option).trigger('change');
+        //                 }
+        //             }
+        //         });
+        //     }
+    });
+</script>

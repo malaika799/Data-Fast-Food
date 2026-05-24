@@ -1,0 +1,160 @@
+﻿@model POS.Models.BankAccount
+<partial name="_Notification" />
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Add New Bank Account" : "Edit Bank Account";
+}
+
+<!-- Page Header -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-4">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="BankAccount" asp-action="Index">Bank Accounts</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a asp-controller="BankAccount" asp-action="Index" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <span class="icon-item-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-list-details">
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                                <path d="M13 5h8"></path>
+                                <path d="M13 9h5"></path>
+                                <path d="M13 15h8"></path>
+                                <path d="M13 19h5"></path>
+                                <path d="M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                                <path d="M3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                            </svg>
+                        </span>
+                    </span>
+                    Bank Account List
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upsert Bank Account Form -->
+<form asp-action="Upsert" method="post">
+    <div class="card mt-4 border border-secondary rounded">
+        <div class="card-body p-4">
+
+            <div class="row">
+                <!-- Bank Name Input -->
+                <div class="col-sm-6 col-md-4 mb-3">
+                    <label asp-for="Name" class="control-label mb-2"></label>
+                    <input asp-for="Name" class="form-control" placeholder="e.g., ABC Bank" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <!-- Branch Name Input -->
+                <div class="col-sm-6 col-md-4 mb-3">
+                    <label asp-for="BranchName" class="control-label mb-2"></label>
+                    <input asp-for="BranchName" class="form-control" placeholder="e.g., Main Branch (Optional)" />
+                </div>
+
+                <!-- Account Number Input -->
+                <div class="col-sm-6 col-md-4 mb-3">
+                    <label asp-for="AccountNumber" class="control-label mb-2"></label>
+                    <input asp-for="AccountNumber" class="form-control" placeholder="e.g., 1234567890" />
+                    <span asp-validation-for="AccountNumber" class="text-danger"></span>
+                </div>
+
+                <!-- IFSC Code Input -->
+                <div class="col-sm-6 col-md-4 mb-3">
+                    <label asp-for="IFSCCode" class="control-label mb-2"></label>
+                    <input asp-for="IFSCCode" class="form-control" placeholder="e.g., ABCD0123456 (Optional)" />
+                </div>
+
+                <!-- Account Holder Name Input -->
+                <div class="col-sm-6 col-md-4 mb-3">
+                    <label asp-for="AccountHolderName" class="control-label mb-2"></label>
+                    <input asp-for="AccountHolderName" class="form-control" placeholder="e.g., John Doe" />
+                    <span asp-validation-for="AccountHolderName" class="text-danger"></span>
+                </div>
+
+                <div class="col-sm-12 col-md-4 mb-3">
+                    <label asp-for="CurrencyId" class="form-label"></label>
+                    <select asp-for="CurrencyId" class="form-control select2-dropdown" id="CurrencyId" style="width: 100%;" required>
+                        <option value="">-- SEARCH FOR A Currency --</option>
+                    </select>
+                    <span asp-validation-for="CurrencyId" class="text-danger"></span>
+                </div>
+
+                <!-- Remarks Input -->
+                <div class="col-sm-6 col-md-12 mb-3">
+                    <label asp-for="Remarks" class="control-label mb-2"></label>
+                    <textarea asp-for="Remarks" class="form-control" placeholder="e.g., For project funds (Optional)"></textarea>
+                </div>
+            </div>
+
+            <!-- Submit and Cancel Buttons -->
+            <div class="d-flex justify-content-end gap-3 mt-4">
+                <button type="submit" class="btn btn-primary">Submit</button>
+                <a asp-controller="BankAccount" asp-action="Index" class="btn btn-light-danger text-danger">Cancel</a>
+            </div>
+
+        </div>
+    </div>
+</form>
+
+
+@section Scripts {
+
+    <script>
+
+        $(document).ready(function () {
+
+            // Initialize Select2
+            initializeDropdown("#CurrencyId", "currency", "@ViewData["SelectedCurrencyId"]");
+
+            function initializeDropdown(selector, entityType, selectedId) {
+                $(selector).select2({
+                    placeholder: `Search for a ${entityType}`,
+                    minimumInputLength: 2,
+                    ajax: {
+                        url: '@Url.Action("GetDropdownData", "BankAccount")',
+                        dataType: 'json',
+                        delay: 250,
+                        data: function (params) {
+                            return {
+                                entityType: entityType,
+                                searchTerm: params.term,
+                                page: params.page || 1
+                            };
+                        },
+                        processResults: function (data) {
+                            return {
+                                results: data.items,
+                                pagination: { more: data.hasMore }
+                            };
+                        }
+                    }
+                });
+
+                if (selectedId) {
+                    $.ajax({
+                        url: '@Url.Action("GetItemById", "PurchaseOrder")',
+                        data: { id: selectedId, entityType: entityType },
+                        success: function (item) {
+                            if (item) {
+                                var option = new Option(item.text, item.id, true, true);
+                                $(selector).append(option).trigger('change');
+                            }
+                        }
+                    });
+                }
+            }
+        });
+
+
+    </script>
+}
+

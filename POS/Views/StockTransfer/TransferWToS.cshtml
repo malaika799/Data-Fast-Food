@@ -1,0 +1,417 @@
+﻿@model StockTransfer
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Create Warehouse-to-Store Transfer" : "Edit Warehouse-to-Store Transfer";
+}
+<partial name="_Notification" />
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$"; // Default to "$" if no symbol is available
+}
+
+<!-- Page Header -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-2">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="StockTransfer" asp-action="Index">Stock Transfers</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a asp-controller="StockTransfer" asp-action="Index" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-list-details">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                            <path d="M13 5h8"></path>
+                            <path d="M13 9h5"></path>
+                            <path d="M13 15h8"></path>
+                            <path d="M13 19h5"></path>
+                            <path d="M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                            <path d="M3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                        </svg>
+                    </span>
+                    Stock Transfer List
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Warehouse-to-Store Transfer Form -->
+<div class="card mt-4 border border-secondary rounded">
+    <div class="card-body">
+        <form asp-action="TransferWToW" method="post">
+            @Html.AntiForgeryToken()
+
+            <!-- From Warehouse and To Store -->
+            <div class="row mb-3">
+
+                <div class="col-sm-12 col-md-4">
+                    <label asp-for="TransferDate" class="form-label"></label>
+                    <input asp-for="TransferDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="TransferDate" class="text-danger"></span>
+                </div>
+
+                <div class="col-sm-12 col-md-4">
+                    <label asp-for="FromWarehouseId" class="form-label"></label>
+                    <select asp-for="FromWarehouseId" class="form-select" id="FromWarehouse" required>
+                    </select>
+                    <span asp-validation-for="FromWarehouseId" class="text-danger"></span>
+                </div>
+
+                <div class="col-sm-12 col-md-4">
+                    <label asp-for="ToStoreId" class="form-label"></label>
+                    <select asp-for="ToStoreId" class="form-select" id="ToStore" required>
+                    </select>
+                    <span asp-validation-for="ToStoreId" class="text-danger"></span>
+                </div>
+            </div>
+
+            <!-- Products Dropdown -->
+            <div class="row mb-3">
+                <div class="col-md-12">
+                    <label class="form-label">Search Products</label>
+                    <select class="form-control select2-dropdown" id="SearchProducts" style="width: 100%;">
+                        <option value="">-- Search for Products --</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Transfer Details Table -->
+            <div class="table-responsive mt-3 mb-3">
+                <table class="table table-bordered m-t-30 contact-list" id="transfer-items-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="40%">Product</th>
+                            <th width="15%">Stock</th>
+                            <th width="15%">Unit Cost</th>
+                            <th width="15%">Quantity</th>
+                            <th width="20%">Subtotal</th>
+                            <th width="10%">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productTableBody">
+                        <tr id="noDataRow" class="text-center">
+                            <td colspan="5">No data available in table</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <input type="hidden" id="TransferDetailsJson" name="TransferDetailsJson" value="@TempData["TransferDetailsJson"]" />
+
+            <!-- Notes -->
+            <div class="row mb-3">
+
+                <div class="col-md-4">
+                    <label for="statusDropdown" class="form-label">Transfer Status</label>
+                    <select asp-for="Status" id="statusDropdown" class="form-select" aria-describedby="statusHelpText">
+                        <option value="Completed">Completed</option>
+                        <option value="Pending">Pending</option>
+                        <option value="InTransit">In Transit</option>
+                    </select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                    <small id="statusHelpText" class="form-text text-muted">
+                        Select the current status of the transfer.
+                    </small>
+                </div>
+
+                <div class="col-md-8">
+                    <label asp-for="Note" class="form-label">Notes</label>
+                    <input asp-for="Note" class="form-control" />
+                </div>
+
+                <div class="col-md-8" style="visibility:hidden;">
+                    <input asp-for="TransferType" value="warehousetostore" class="form-control" />
+                </div>
+            </div>
+
+            <!-- Submit and Cancel -->
+            <div class="d-flex justify-content-end gap-3 mt-4">
+                <button type="submit" class="btn btn-primary">Submit</button>
+                <a asp-controller="StockTransfer" asp-action="Index" class="btn btn-light-danger text-danger">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+
+    <script type="text/javascript">
+        // Initialize Select2 dropdowns
+        function initializeLocationDropdown(selector, entityType) {
+            $(selector).select2({
+                placeholder: "Search for a Transfer",
+                minimumInputLength: 2,
+                ajax: {
+                    url: '@Url.Action("GetDropdownData", "StockTransfer")',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) {
+                        return {
+                            entityType: entityType,
+                            searchTerm: params.term
+                        };
+                    },
+                    processResults: function (data) {
+                        return {
+                            results: data.items
+                        };
+                    }
+                }
+            });
+        }
+
+        // Initialize Select2 for From Warehouse and To Store
+        initializeLocationDropdown("#FromWarehouse", "warehouse");
+        initializeLocationDropdown("#ToStore", "store");
+
+        // Initialize Select2 for Product Search (Disabled initially)
+        $('#SearchProducts').select2({
+            placeholder: "Search for a product",
+            minimumInputLength: 2,
+            ajax: {
+                url: '@Url.Action("GetDropdownData", "StockTransfer")',
+                dataType: 'json',
+                delay: 250,
+                data: function (params) {
+                    var fromWarehouseId = $('#FromWarehouse').val();
+                    var toStoreId = $('#ToStore').val();
+                    var locationType = fromWarehouseId && toStoreId ? "warehouse" : ""; // Check if both are selected
+                    var locationId = fromWarehouseId; // Use the warehouse ID as locationId
+
+                    return {
+                        entityType: "products",
+                        searchTerm: params.term,
+                        page: params.page || 1, // Pagination for products
+                        locationType: locationType,
+                        locationId: locationId
+                    };
+                },
+                processResults: function (data) {
+                    return {
+                        results: data.items,
+                        pagination: {
+                            more: data.hasMore // Enable pagination if more results are available
+                        }
+                    };
+                }
+            }
+        });
+
+        // Function to check if both From and To locations are selected
+        function checkLocations() {
+            var fromWarehouse = $('#FromWarehouse').val();
+            var toStore = $('#ToStore').val();
+
+            // Check if both From Warehouse and To Store are selected
+            if (fromWarehouse && toStore) {
+                // Enable product search dropdown if both are selected
+                $('#SearchProducts').prop('disabled', false);
+            } else {
+                // Disable product search dropdown if either is not selected
+                $('#SearchProducts').prop('disabled', true);
+            }
+        }
+
+
+        // Call checkLocations when both From and To dropdowns change
+        $('#FromWarehouse, #ToStore').on('change', function () {
+            checkLocations();
+        });
+
+        // Ensure product search dropdown is disabled on page load if locations are not selected
+        $(document).ready(function () {
+            checkLocations();
+        });
+
+        // Display a warning if user tries to search products without selecting both locations
+        $('#SearchProducts').on('select2:opening', function (e) {
+            var fromWarehouse = $('#FromWarehouse').val();
+            var toStore = $('#ToStore').val();
+
+            if (!fromWarehouse || !toStore) {
+                toastr.warning("Please select both From Warehouse and To Store before searching for products.");
+                e.preventDefault(); // Prevent the dropdown from opening
+            }
+        });
+    </script>
+
+
+    <script>
+        $(document).ready(function () {
+            let addedProducts = {};
+
+            function collectTransferDetails() {
+                let transferDetails = [];
+                // Loop through each row in the table
+                $('#transfer-items-table tbody tr').each(function () {
+                    let row = $(this);
+                    let productId = row.data('product-id');
+                    let quantity = parseInt(row.find('.qty').val()) || 1;
+                    let unitCost = parseFloat(row.find('.cost-per-unit').text()) || 0;
+                    let subtotal = quantity * unitCost;
+                    // Collect the details into an object and push it to the array
+                    transferDetails.push({
+                        ProductId: productId,
+                        Quantity: quantity,
+                        UnitCost: unitCost,
+                        Subtotal: subtotal
+                    });
+                });
+                // Store the transfer details as a JSON string in the hidden field
+                $('#TransferDetailsJson').val(JSON.stringify(transferDetails));
+            }
+
+            // On form submission
+            $('form').on('submit', function (e) {
+                // Collect transfer details
+                collectTransferDetails();
+
+                // Check if the table has at least one product row
+                if ($('#transfer-items-table tbody tr').length === 1) {
+                    toastr.warning("Please add at least one product to the table for transfer.");
+                    e.preventDefault(); // Prevent form submission
+                    return false;
+                }
+
+                // Enable the warehouse dropdowns before submission
+                $('#FromWarehouse').prop('disabled', false);
+                $('#ToStore').prop('disabled', false);
+            });
+
+            // Add product to table when selected
+            $('#SearchProducts').on('select2:select', function (e) {
+                var product = e.params.data;
+
+                // Get selected location info (FromWarehouse and ToStore must be selected)
+                var fromWarehouseId = $('#FromWarehouse').val();
+                var toStoreId = $('#ToStore').val();
+
+                // Check if both locations are selected
+                if (!fromWarehouseId || !toStoreId) {
+                    toastr.warning("Please select both From Warehouse and To Store before adding products.");
+                    return;
+                }
+
+                // Validate stock availability
+                var availableStock = product.stock;
+                var productQty = 1; // Default quantity to 1 (can be adjusted by the user later)
+                if (productQty > availableStock) {
+                    toastr.warning("Not enough stock available.");
+                    return;
+                }
+
+                // Call the function to add the product to the table
+                addProductToTable(product);
+
+                // Disable the location type and location dropdowns after adding a product
+                $('#FromWarehouse').prop('disabled', true);
+                $('#ToStore').prop('disabled', true);
+
+                toastr.success('Product added to the table!', 'Success', { timeOut: 1500 });
+
+                // Reset and focus on the product dropdown
+                $('#SearchProducts').val(null).trigger('change');
+                $('#SearchProducts').select2('open');
+            });
+
+            function addProductToTable(product) {
+                var productId = product.id;
+                var productName = product.text;
+                var costPerUnit = product.cost;
+                var stockqty = product.stock;
+                var stockunit = product.unit;
+
+                // Check if product has already been added to the table
+                if (addedProducts[productId]) {
+                    toastr.warning('Product is already added to the table!');
+                    return;
+                }
+
+                // Construct the row for the table
+                var row = `
+                        <tr data-product-id="${productId}">
+                            <td>${productName}</td>
+                            <!-- Hidden input for Serial Number -->
+                            <td style="display: none;">
+                                <input type="hidden" class="form-control serial" value="" />
+                            </td>
+                            <td class="stock-qty">
+                                <span class="badge bg-warning text-dark">${stockqty} ${stockunit}</span>
+                            </td>
+                            <td class="cost-per-unit">${costPerUnit}</td>
+                            <td><input type="number" class="form-control qty" value="1" min="1" max="${stockqty}" data-stock="${stockqty}" /></td>
+                            <td class="total-cost">${costPerUnit}</td>
+                            <td>
+                                <a href="#" class="text-danger delete-row">
+                                    <i class="ti ti-trash fs-5"></i>
+                                </a>
+                            </td>
+                        </tr>`;
+
+                // Append the row to the table
+                $('#transfer-items-table tbody').append(row);
+                addedProducts[productId] = true;
+                checkIfTableEmpty();
+                // Call the function to update the totals when a product is added
+                updateTotals();
+            }
+
+            function checkIfTableEmpty() {
+                $('#noDataRow').toggle($('#transfer-items-table tbody tr').length === 1);
+
+                if ($('#transfer-items-table tbody tr').length === 1) {
+                    // Enable the ToStore dropdown
+                    $('#FromWarehouse').prop('disabled', false);
+                    $('#ToStore').prop('disabled', false);
+                }
+            }
+
+            // When quantity is changed in the table
+            $('#transfer-items-table').on('input', '.qty', function () {
+                const row = $(this).closest('tr');
+                const qty = parseInt($(this).val()) || 1;
+                const stockQty = parseInt($(this).data('stock')); // Available stock from the data attribute
+                const unitCost = parseFloat(row.find('.cost-per-unit').text());
+
+                // Ensure qty does not exceed available stock
+                if (qty > stockQty) {
+                    toastr.warning("Quantity cannot exceed available stock.");
+                    $(this).val(stockQty); // Set the quantity back to available stock
+                }
+
+                // Calculate and update the subtotal
+                row.find('.total-cost').text((qty * unitCost).toFixed(2));
+
+                // Update totals for all items
+                updateTotals();
+            });
+
+            // Delete product row from the table
+            $('#transfer-items-table').on('click', '.delete-row', function () {
+                const row = $(this).closest('tr');
+                const productId = row.data('product-id');
+                row.remove();
+                delete addedProducts[productId];
+                updateTotals();
+                checkIfTableEmpty();
+            });
+
+            function updateTotals() {
+                let total = 0;
+                $('#transfer-items-table .total-cost').each(function () {
+                    total += parseFloat($(this).text()) || 0;
+                });
+                $('#total-cost').text(total.toFixed(2));
+            }
+        });
+    </script>
+}

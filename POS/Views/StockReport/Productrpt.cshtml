@@ -1,0 +1,95 @@
+﻿@model IEnumerable<POS.Models.Stock>
+@{
+    ViewData["Title"] = "Product Stock Report";
+}
+
+<!-- Report Section -->
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white text-center">
+            <h4 class="mb-0">Product Stock Report</h4>
+        </div>
+        <div class="card-body">
+            <!-- Filter Section -->
+            <form id="reportForm">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="ProductId" class="form-label"><strong>Product</strong></label>
+                        <select id="ProductId" name="ProductId" class="form-select" required></select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="startDate" class="form-label"><strong>Start Date</strong></label>
+                        <input type="date" id="startDate" name="StartDate" class="form-control" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="endDate" class="form-label"><strong>End Date</strong></label>
+                        <input type="date" id="endDate" name="EndDate" class="form-control" required />
+                    </div>
+                </div>
+                <div class="text-center">
+                    <button type="button" id="generateReport" class="btn btn-success">Generate Report</button>
+                </div>
+            </form>
+
+            <!-- Report Table Display Area -->
+            <div id="reportSection" class="mt-4"></div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript -->
+<script>
+    $(document).ready(function () {
+        // Initialize Select2 for the Product dropdown
+        $('#ProductId').select2({
+            placeholder: "Select Product",
+            allowClear: true,
+            ajax: {
+                url: '/StockReport/GetProducts',
+                dataType: 'json',
+                delay: 250,
+                data: function (params) {
+                    return {
+                        searchTerm: params.term || '',
+                        pageSize: 10,
+                        page: params.page || 1
+                    };
+                },
+                processResults: function (data, params) {
+                    params.page = params.page || 1;
+                    return {
+                        results: data.items,
+                        pagination: {
+                            more: (params.page * 10) < data.totalCount
+                        }
+                    };
+                },
+                cache: true
+            }
+        });
+
+        // Generate Report on the same page
+        $('#generateReport').click(function () {
+            var productId = $('#ProductId').val();
+            var startDate = $('#startDate').val();
+            var endDate = $('#endDate').val();
+
+            if (productId && startDate && endDate) {
+                $.ajax({
+                    url: '/StockReport/GenerateStockReport',
+                    type: 'GET',
+                    data: { ProductId: productId, StartDate: startDate, EndDate: endDate },
+                    success: function (data) {
+                        // Inject report table directly on the same page
+                        $('#reportSection').html(data);
+                    },
+                    error: function () {
+                        alert('Error generating report. Please try again.');
+                    }
+                });
+            } else {
+                alert('Please fill out all fields.');
+            }
+        });
+    });
+</script>

@@ -1,0 +1,380 @@
+﻿@model IEnumerable<POS.Models.Stock>
+@{
+    ViewData["Title"] = "Stock Movement Report";
+}
+
+<div class="card bg-light-info position-relative overflow-hidden">
+    <div class="card-body d-flex align-items-center justify-content-center">
+        <h3 class="fw-bold">
+            <i class="fas fa-chart-bar"></i> Stock Movement Report
+        </h3>
+    </div>
+</div>
+
+<style>
+    .card h3 {
+        font-family: 'Poppins', sans-serif;
+        font-weight: 700;
+        color: #2c3e50;
+        margin: 0;
+        text-align: center;
+        font-size: 1.8rem;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 10px 20px;
+        border-bottom: 3px solid #fa896b;
+    }
+
+        .card h3 i {
+            color: #fa896b;
+            font-size: 2rem;
+        }
+
+    /* Form Controls Styling */
+    .form-control, .form-select {
+        border: 1px solid #ced4da;
+        transition: all 0.3s ease;
+        border-radius: 5px;
+        box-shadow: none;
+    }
+
+        .form-control:focus, .form-select:focus {
+            box-shadow: 0px 0px 8px rgba(0, 123, 255, 0.5);
+            border-color: #007bff;
+        }
+
+    /* Button Styling */
+    .btn-success {
+        background: linear-gradient(135deg, #fa896b, #ffaf87);
+        border: none;
+        font-weight: bold;
+        transition: transform 0.2s ease, box-shadow 0.3s ease;
+        width: 100%;
+        height: 40px;
+    }
+
+        .btn-success:hover {
+            background: linear-gradient(135deg, #ff7a5c, #ff9d78);
+            box-shadow: 0px 8px 15px rgba(250, 137, 107, 0.5);
+        }
+
+    /* Report Section Styling */
+    #reportSection {
+        padding: 25px;
+        border: 2px dashed #ddd;
+        border-radius: 10px;
+        background-color: #f8f9fa;
+        text-align: center;
+    }
+
+        #reportSection .icon-placeholder {
+            font-size: 4rem;
+            color: #ced4da;
+        }
+
+    .form-label {
+        font-weight: 600;
+        color: #495057;
+    }
+
+    .row {
+        align-items: center;
+    }
+</style>
+
+<style>
+    /* History Loader Overlay */
+    .history-loader {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.9);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+    }
+
+        .history-loader .spinner {
+            width: 50px;
+            height: 50px;
+            border: 6px solid #f3f3f3;
+            border-top: 6px solid #fa896b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+
+        .history-loader .loader-text {
+            font-size: 1rem;
+            color: #fa896b;
+            font-weight: bold;
+        }
+
+    @@keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+    /* Style the history table for a more professional look */
+    .modal .table {
+        margin-bottom: 0;
+    }
+
+        .modal .table thead {
+            background-color: #fa896b;
+            color: #fff;
+        }
+
+        .modal .table tbody tr:hover {
+            background-color: #f1f1f1;
+        }
+</style>
+
+<!-- Report Section -->
+<div class="card mt-4 border border-secondary rounded">
+    <!-- Card Body -->
+    <div class="card-body p-4">
+        <!-- Filter Section -->
+        <form id="reportForm" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Movement Type</label>
+                <select class="form-control" id="movementType" required>
+                    <option value="All" selected>All</option>
+                    <option value="WTOS">Warehouse to Store</option>
+                    <option value="WTOW">Warehouse to Warehouse</option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Date Range</label>
+                <input type="text" id="dateRange" class="form-control dateranges"
+                       placeholder="MM/DD/YYYY - MM/DD/YYYY" />
+            </div>
+
+            <div class="col-md-4 align-self-end">
+                <button type="button" id="generateReport" class="btn btn-success w-100">
+                    Generate Report
+                </button>
+            </div>
+        </form>
+
+        <!-- Placeholder shown before data is loaded -->
+        <div id="reportPlaceholder" class="mt-4"
+             style="border: 2px dashed #ccc; padding: 20px; text-align: center;">
+            <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+            <p class="fw-semibold text-muted mb-0">
+                No report generated yet. Select filters and click "Generate Report."
+            </p>
+        </div>
+
+        <!-- Actual Report Table (initially hidden) -->
+        <div class="mt-4">
+            <!-- Table (hidden initially) -->
+            <div class="table-responsive d-none" id="reportTableContainer">
+                <table class="table table-bordered table-striped align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>TRANSFER DATE</th>
+                            <th>TRANSFER TYPE</th>
+                            <th>FROM LOCATION</th>
+                            <th>TO LOCATION</th>
+                            <th>STATUS</th>
+                            <th>NOTE</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DETAILS MODAL -->
+<div class="modal fade" id="detailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Transfer Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Transfer info -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <p><strong>ID:</strong> <span id="modalTransferId"></span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Transfer Date:</strong> <span id="modalTransferDate"></span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Transfer Type:</strong> <span id="modalTransferType"></span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Status:</strong> <span id="modalTransferStatus"></span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>From:</strong> <span id="modalFromLocation"></span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>To:</strong> <span id="modalToLocation"></span></p>
+                    </div>
+                    <div class="col-md-12">
+                        <p><strong>Note:</strong> <span id="modalTransferNote"></span></p>
+                    </div>
+                </div>
+
+                <!-- Item details table -->
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Quantity</th>
+                            <th>Unit Cost</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modalItemsBody"></tbody>
+                </table>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+
+    <script>
+        $(document).ready(function () {
+            $('#generateReport').on('click', function () {
+                generateReport();
+            });
+        });
+
+        function generateReport() {
+            var movementType = $('#movementType').val();  // "All", "WTOS", or "WTOW"
+            var dateRange = $('#dateRange').val().trim(); // e.g., "01/01/2025 - 01/15/2025"
+
+            $.ajax({
+                url: '@Url.Action("GetStockMomentReport", "StockReport")',
+                type: 'GET',
+                data: { movementType: movementType, dateRange: dateRange },
+                beforeSend: function () {
+                    // Optionally, you could show a loading spinner
+                },
+                success: function (data) {
+                    if (!data || data.length === 0) {
+                        $('#reportPlaceholder').show();
+                        $('#reportTableContainer').addClass('d-none');
+                        toastr.warning("No records found for the selected criteria.");
+                        return;
+                    }
+
+                    var tbody = $('#reportTableBody');
+                    tbody.empty();
+
+                    $.each(data, function (i, item) {
+                        var row = '<tr>' +
+                            '<td>' + formatDate(item.transferDate) + '</td>' +
+                            '<td>' + (item.transferType || "") + '</td>' +
+                            '<td>' + (item.fromLocation || "") + '</td>' +
+                            '<td>' + (item.toLocation || "") + '</td>' +
+                            '<td>' + (item.status || "") + '</td>' +
+                            '<td>' + (item.note || "") + '</td>' +
+                            '<td>' +
+                            '<button class="btn btn-info btn-sm" onclick="viewDetails(' + item.id + ')">' +
+                            '<i class="fas fa-eye"></i> View' +
+                            '</button>' +
+                            '</td>' +
+                            '</tr>';
+                        tbody.append(row);
+                    });
+
+                    $('#reportPlaceholder').hide();
+                    $('#reportTableContainer').removeClass('d-none');
+                    toastr.success("Report generated successfully.");
+                },
+                error: function () {
+                    toastr.error("An error occurred while generating the report.");
+                }
+            });
+        }
+
+        function viewDetails(transferId) {
+            // Clear old data from modal
+            $('#modalTransferId').text('');
+            $('#modalTransferDate').text('');
+            $('#modalTransferType').text('');
+            $('#modalTransferStatus').text('');
+            $('#modalFromLocation').text('');
+            $('#modalToLocation').text('');
+            $('#modalTransferNote').text('');
+            $('#modalItemsBody').empty();
+
+            $.ajax({
+                url: '@Url.Action("GetStockTransferDetails", "StockReport")' + '?id=' + transferId,
+                type: 'GET',
+                success: function (data) {
+                    $('#modalTransferId').text(data.id);
+                    $('#modalTransferDate').text(formatDate(data.transferDate));
+                    $('#modalTransferType').text(data.transferType);
+                    $('#modalTransferStatus').text(data.status);
+                    $('#modalFromLocation').text(data.fromLocation);
+                    $('#modalToLocation').text(data.toLocation);
+                    $('#modalTransferNote').text(data.note);
+
+                    $.each(data.items, function (i, item) {
+                        var row = '<tr>' +
+                            '<td>' + (item.productName || "") + '</td>' +
+                            '<td>' + item.quantity + '</td>' +
+                            '<td>' + item.unitCost.toFixed(2) + '</td>' +
+                            '<td>' + item.subtotal.toFixed(2) + '</td>' +
+                            '</tr>';
+                        $('#modalItemsBody').append(row);
+                    });
+
+                    var modalEl = document.getElementById('detailsModal');
+                    var modal = new bootstrap.Modal(modalEl);
+                    modal.show();
+                },
+                error: function () {
+                    toastr.error("Error fetching transfer details.");
+                }
+            });
+        }
+
+        // Utility to format date as "MM/DD/YYYY"
+        function formatDate(dateString) {
+            if (!dateString) return "";
+            var date = new Date(dateString);
+            if (isNaN(date.getTime())) {
+                return dateString; // fallback if parse fails
+            }
+            var month = ("0" + (date.getMonth() + 1)).slice(-2);
+            var day = ("0" + date.getDate()).slice(-2);
+            var year = date.getFullYear();
+            return month + "/" + day + "/" + year;
+        }
+    </script>
+}

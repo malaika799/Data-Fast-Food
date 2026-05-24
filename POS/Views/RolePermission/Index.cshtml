@@ -1,0 +1,315 @@
+﻿@model IEnumerable<Microsoft.AspNetCore.Identity.IdentityRole>
+@{
+    ViewData["Title"] = "Role Management";
+}
+<partial name="_Notification" />
+
+<!--
+    The default @Html.AntiForgeryToken() creates a hidden input
+    named __RequestVerificationToken. We'll grab it for our AJAX calls.
+-->
+<form id="globalAntiForgeryForm" method="post" style="display:none;">
+    @Html.AntiForgeryToken()
+</form>
+
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-2">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none"
+                               asp-controller="RolePermission" asp-action="Index">
+                                Role Management
+                            </a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">Index</li>
+                    </ol>
+                </nav>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createRoleModal">
+                    <i class="fas fa-plus-circle me-2"></i>Add New Role
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid">
+    <div class="card border-0">
+        <div class="card-header bg-primary text-white py-3 p-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Available Roles</h5>
+            <div class="col-md-4">
+                <input type="search" class="form-control form-control-md bg-white"
+                       placeholder="Search roles..." id="searchInput">
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4">Role Name</th>
+                            <th class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var role in Model)
+                        {
+                            <tr class="role-item">
+                                <td class="ps-4 fw-semibold">
+                                    <i class="fas fa-shield-alt text-muted me-2"></i>
+                                    @role.Name
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="d-flex gap-2 justify-content-end">
+                                        <a asp-action="Manage" asp-controller="RolePermission"
+                                       asp-route-roleId="@role.Id"
+                                           class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                            <i class="fas fa-tasks me-2"></i>Manage Permissions
+                                        </a>
+                                        <button class="btn btn-sm btn-outline-danger rounded-pill px-3 delete-role"
+                                                data-rolename="@role.Name">
+                                            <i class="fas fa-trash-alt me-2"></i>Delete
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card-footer bg-light py-3">
+            <div class="text-muted">
+                Showing @Model.Count() roles
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Role Modal -->
+<div class="modal fade" id="createRoleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create New Role</h5>
+                <button type="button" class="btn btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!--
+                    This form has its own @Html.AntiForgeryToken() as well.
+                    But we’ll likely just read the token from the hidden form at the top
+                    to keep it consistent in JS.
+                -->
+                <form id="createRoleForm" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label">Role Name</label>
+                        <input type="text" name="Name" class="form-control" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" form="createRoleForm" class="btn btn-primary">Create Role</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .table-responsive {
+        overflow-x: hidden;
+    }
+
+    .role-item:hover {
+        background-color: #f8f9fa;
+        transform: translateX(2px);
+        transition: all 0.2s ease;
+    }
+
+    .table-hover tbody tr {
+        cursor: pointer;
+    }
+
+    .delete-role:hover {
+        background-color: #dc3545;
+        color: white !important;
+    }
+</style>
+
+@section Scripts {
+    <!-- Make sure SweetAlert2/Toastr are loaded in your Layout, if you’re using them. -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+
+            // ----------------------------------------------------
+            //  SEARCH
+            // ----------------------------------------------------
+            const searchInput = document.getElementById('searchInput');
+            searchInput.addEventListener('input', function () {
+                const searchTerm = this.value.toLowerCase();
+                document.querySelectorAll('.role-item').forEach(row => {
+                    const roleName = row.querySelector('td:first-child').textContent.toLowerCase();
+                    row.style.display = roleName.includes(searchTerm) ? '' : 'none';
+                });
+            });
+
+            // ----------------------------------------------------
+            //  CREATE ROLE via Fetch
+            // ----------------------------------------------------
+            const createRoleForm = document.getElementById('createRoleForm');
+            createRoleForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+
+                const formData = new FormData(createRoleForm);
+                // Convert to URLSearchParams so we can set headers properly
+                const bodyData = new URLSearchParams(formData);
+
+                fetch('@Url.Action("Create", "Role")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: bodyData
+                })
+                    .then(resp => {
+                        if (!resp.ok) {
+                            throw new Error(`Server error: ${resp.status}`);
+                        }
+                        return resp.json();
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            // Close modal
+                            const modalEl = document.getElementById('createRoleModal');
+                            bootstrap.Modal.getInstance(modalEl).hide();
+                            // Reset
+                            createRoleForm.reset();
+                            // Add row to table
+                            window.location.reload();
+                            
+                        } else {
+                            Swal.fire('Error!', data.message || 'Error creating role.', 'error');
+                        }
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        Swal.fire('Error!', 'Error creating role.', 'error');
+                    });
+            });
+
+            function addNewRoleRow(newRole) {
+                const tableBody = document.querySelector('table tbody');
+                const tr = document.createElement('tr');
+                tr.classList.add('role-item');
+                tr.innerHTML = `
+                            <td class="ps-4 fw-semibold">
+                                <i class="fas fa-shield-alt text-muted me-2"></i>
+                                ${newRole.name}
+                            </td>
+                            <td class="text-end pe-4">
+                                <div class="d-flex gap-2 justify-content-end">
+                                    <a href="@Url.Action("Manage", "RolePermission")?roleId=${'${newRole.id}'}"
+                                       class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                        <i class="fas fa-tasks me-2"></i>Manage Permissions
+                                    </a>
+                                    <button class="btn btn-sm btn-outline-danger rounded-pill px-3 delete-role"
+                                            data-rolename="${newRole.name}">
+                                        <i class="fas fa-trash-alt me-2"></i>Delete
+                                    </button>
+                                </div>
+                            </td>
+                        `;
+                tableBody.appendChild(tr);
+
+                // Attach row and delete handlers
+                attachRowClick(tr);
+                attachDeleteHandler(tr.querySelector('.delete-role'));
+            }
+
+            // ----------------------------------------------------
+            //  DELETE ROLE via Fetch
+            // ----------------------------------------------------
+            function attachDeleteHandler(button) {
+                button.addEventListener('click', (e) => {
+                    e.stopPropagation(); // prevents row click
+                    const roleName = button.dataset.rolename;
+
+                    Swal.fire({
+                        title: 'Are you sure?',
+                        text: `Delete "${roleName}"? This cannot be undone.`,
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#d33',
+                        cancelButtonColor: '#3085d6',
+                        confirmButtonText: 'Yes, delete it!'
+                    }).then(result => {
+                        if (result.isConfirmed) {
+                            deleteRole(roleName, button);
+                        }
+                    });
+                });
+            }
+
+            function deleteRole(roleName, button) {
+                // Grab token from the hidden input in the top-level form
+                const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+
+                const bodyData = new URLSearchParams();
+                bodyData.append('__RequestVerificationToken', token);
+                bodyData.append('roleName', roleName);
+
+                fetch('@Url.Action("Delete", "Role")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: bodyData
+                })
+                    .then(resp => {
+                        if (!resp.ok) throw new Error(`HTTP error: ${resp.status}`);
+                        return resp.json();
+                    })
+                    .then(result => {
+                        if (result.success) {
+                            // If you have Toastr or SweetAlert:
+                            toastr.success('Role has been deleted.', 'Deleted!', { timeOut: 1500 });
+                            // Remove row from DOM
+                            button.closest('tr').remove();
+                        } else {
+                            toastr.error(result.message || 'Role could not be deleted.', 'Error!', { timeOut: 2500 });
+                        }
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        toastr.error('There was an issue deleting the Role.', 'Error!', { timeOut: 1500 });
+                    });
+            }
+
+            // Attach delete handlers to existing rows
+            document.querySelectorAll('.delete-role').forEach(attachDeleteHandler);
+
+            // ----------------------------------------------------
+            //  ROW CLICK -> Manage (except if "Delete" was clicked)
+            // ----------------------------------------------------
+            function attachRowClick(tr) {
+                tr.addEventListener('click', (e) => {
+                    // If we didn’t click the "delete" button, go to the Manage link
+                    if (!e.target.classList.contains('delete-role') &&
+                        !e.target.closest('.delete-role')) {
+                        const link = tr.querySelector('a');
+                        if (link) window.location.href = link.href;
+                    }
+                });
+            }
+            document.querySelectorAll('.role-item').forEach(attachRowClick);
+        });
+    </script>
+}

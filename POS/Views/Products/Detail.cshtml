@@ -1,0 +1,128 @@
+﻿@model Products
+@{
+    ViewData["Title"] = "Product Details";
+}
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$"; // Default to "$" if no symbol is available
+    var isCurrencyIconRightSide = defaultSetting?.IsCurrencyIconRightSide ?? false; // For right/left positioning
+}
+
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-4">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="Products" asp-action="Index">Products</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">Details</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <span class="icon-item-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-list-details">
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                                <path d="M13 5h8"></path>
+                                <path d="M13 9h5"></path>
+                                <path d="M13 15h8"></path>
+                                <path d="M13 19h5"></path>
+                                <path d="M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                                <path d="M3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                            </svg>
+                        </span>
+                    </span>
+                    Product List
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4 border border-secondary rounded">
+    <div class="card-body p-4 d-flex justify-content-between align-items-start">
+
+        <!-- Left section: Product details and barcode -->
+        <div class="w-70">
+            <div class="text-center mb-4">
+                @*<img src="https://barcode.tec-it.com/barcode.ashx?data=@Model.Code&code=Code128&dpi=96" alt="Product Barcode" class="img-fluid" />*@
+                @*<div class="fw-bold mt-2">@Model.Code</div>*@
+                <img src='@Url.Action("Barcode", "POS", new { text = $"{Model.Code}", h = 40 })'
+                     alt="Product Barcode" class="img-fluid" style="height: 100px;" />
+            </div>
+
+            <div class="table-responsive">
+                <table class="table">
+                    <tbody>
+                        <tr>
+                            <th scope="row" class="text-muted">Product Name</th>
+                            <td>@Model.Name</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="text-muted">Code Product</th>
+                            <td>@Model.Code</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="text-muted">Category</th>
+                            <td>@Model.Category.CategoryName</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="text-muted">Brand</th>
+                            <td>@Model.Brand.BrandName</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="text-muted">Cost</th>
+                            <td>
+                                @if (isCurrencyIconRightSide)
+                                {
+                                    @Model.ProductCost.ToString("N2") @currencySymbol
+                                }
+                                else
+                                {
+                                    @currencySymbol @Model.ProductCost.ToString("N2")
+                                }
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="text-muted">Price</th>
+                            <td>
+                                @if (isCurrencyIconRightSide)
+                                {
+                                    @Model.ProductPrice.ToString("N2") @currencySymbol
+                                }
+                                else
+                                {
+                                    @currencySymbol @Model.ProductPrice.ToString("N2")
+                                }
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="text-muted">Unit</th>
+                            <td><span class="badge bg-light-primary text-primary text-uppercase">@Model.Unit.UnitName</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="text-muted">Tax</th>
+                            <td>@Model.TaxValue %</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="text-muted">Stock Alert</th>
+                            <td>@Model.QuantityAlert</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <!-- Right section: Product image -->
+        <div class="w-30 text-center">
+            <img src="@(!string.IsNullOrEmpty(Model.ImageUrl) ? Model.ImageUrl : "/images/products/default.jpg")" alt="Product Image" class="img-fluid rounded" style="max-width: 300px; height: auto;" />
+        </div>
+
+    </div>
+
+</div>

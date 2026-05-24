@@ -1,0 +1,21 @@
+﻿@model POS.Models.Tenant
+@{
+    ViewData["Title"] = "Tenant Details";
+}
+<div class="container py-4">
+    <h3 class="mb-3">Tenant @Model.Slug</h3>
+    <dl class="row">
+        <dt class="col-sm-3">Store Name</dt>
+        <dd class="col-sm-9">@Model.PlanName</dd>
+
+        <dt class="col-sm-3">Admin Email</dt>
+        <dd class="col-sm-9">@Model.AdminEmail</dd>
+
+        <dt class="col-sm-3">DB Connection</dt>
+        <dd class="col-sm-9"><code>@Model.ConnectionString</code></dd>
+
+        <dt class="col-sm-3">Created</dt>
+        <dd class="col-sm-9">@Model.CreatedAt</dd>
+    </dl>
+    <a asp-action="List" class="btn btn-secondary">Back</a>
+</div>

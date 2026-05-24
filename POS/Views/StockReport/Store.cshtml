@@ -1,0 +1,606 @@
+﻿@model IEnumerable<POS.Models.Stock>
+@{
+    ViewData["Title"] = "Store Stock Report";
+}
+
+<div class="card bg-light-info position-relative overflow-hidden">
+    <div class="card-body d-flex align-items-center justify-content-center">
+        <h3 class="fw-bold">
+            <i class="fas fa-chart-bar"></i> Store Stock Report
+        </h3>
+    </div>
+</div>
+
+<style>
+    .card h3 {
+        font-family: 'Poppins', sans-serif; /* Modern and clean font */
+        font-weight: 700; /* Bold and prominent */
+        color: #2c3e50; /* Dark slate gray for a professional look */
+        margin: 0;
+        text-align: center;
+        font-size: 1.8rem; /* Slightly larger font for better visibility */
+        letter-spacing: 0.5px; /* Subtle spacing for refinement */
+        text-transform: uppercase; /* Professional, structured appearance */
+        display: flex; /* Align text and icon */
+        align-items: center; /* Center align the icon with text */
+        justify-content: center; /* Center both elements */
+        gap: 12px; /* Space between the icon and text */
+        padding: 10px 20px; /* Add some padding for breathing space */
+        border-bottom: 3px solid #fa896b; /* Underline effect for elegance */
+    }
+
+        .card h3 i {
+            color: #fa896b; /* Primary brand color for the icon */
+            font-size: 2rem; /* Balanced size for the icon */
+        }
+    /* Form Controls Styling */
+    .form-control, .form-select {
+        border: 1px solid #ced4da;
+        transition: all 0.3s ease;
+        border-radius: 5px;
+        box-shadow: none;
+    }
+
+        .form-control:focus, .form-select:focus {
+            box-shadow: 0px 0px 8px rgba(0, 123, 255, 0.5);
+            border-color: #007bff;
+        }
+
+    /* Button Styling */
+    .btn-success {
+        background: linear-gradient(135deg, #fa896b, #ffaf87); /* Updated color to match theme */
+        border: none;
+        font-weight: bold;
+        transition: transform 0.2s ease, box-shadow 0.3s ease;
+        width: 100%;
+        height: 40px;
+    }
+
+        .btn-success:hover {
+            background: linear-gradient(135deg, #ff7a5c, #ff9d78); /* Slightly darker gradient on hover */
+            /*transform: translateY(-2px);*/
+            box-shadow: 0px 8px 15px rgba(250, 137, 107, 0.5);
+        }
+
+    /* Report Section Styling */
+    #reportSection {
+        padding: 25px;
+        border: 2px dashed #ddd;
+        border-radius: 10px;
+        background-color: #f8f9fa;
+        text-align: center;
+    }
+
+        #reportSection .icon-placeholder {
+            font-size: 4rem;
+            color: #ced4da;
+        }
+
+    /* Align elements properly */
+    .form-label {
+        font-weight: 600;
+        color: #495057;
+    }
+
+    .row {
+        align-items: center;
+    }
+</style>
+
+<style>
+    /* History Loader Overlay */
+    .history-loader {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.9);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+    }
+
+        .history-loader .spinner {
+            width: 50px;
+            height: 50px;
+            border: 6px solid #f3f3f3;
+            border-top: 6px solid #fa896b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+
+        .history-loader .loader-text {
+            font-size: 1rem;
+            color: #fa896b;
+            font-weight: bold;
+        }
+
+    @@keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* Style the history table for a more professional look */
+    .modal .table {
+        margin-bottom: 0;
+    }
+
+        .modal .table thead {
+            background-color: #fa896b;
+            color: #fff;
+        }
+
+        .modal .table tbody tr:hover {
+            background-color: #f1f1f1;
+        }
+</style>
+
+<!-- Report Section -->
+<div class="card mt-4 border border-secondary rounded">
+    <!-- Card Body -->
+    <div class="card-body p-4">
+        <!-- Filter Section -->
+        <form id="reportForm" class="mb-4">
+            <div class="row g-4">
+                <div class="col-md-3">
+                    <label class="form-label">Store</label>
+                    <select class="form-control select2-dropdown text-uppercase" id="StoreId" style="width: 100%;" required>
+                        <option value="" disabled selected>Select Store</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Product</label>
+                    <select class="form-control select2-dropdown text-uppercase" id="ProductId" style="width: 100%;" required>
+                        <option value="" disabled selected>Select Product</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Date Range</label>
+                    <input type="text" id="dateRange" class="form-control dateranges"
+                           placeholder="MM/DD/YYYY - MM/DD/YYYY" />
+                </div>
+
+                <!-- Generate Report Button with inline loader -->
+                <div class="col-md-3 text-center">
+                    <button type="button" id="generateReport" class="btn btn-success mt-4">
+                        <span class="btn-normal">
+                            <i class="fas fa-file-alt me-2"></i>Generate Report
+                        </span>
+                        <span class="btn-loading" style="display: none;">
+                            <i class="fas fa-spinner fa-spin me-2"></i>Generating...
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Report Table Display Area -->
+        <div id="reportSection" class="mt-4">
+            <i class="fas fa-file-alt icon-placeholder mb-3"></i>
+            <p class="fw-semibold text-muted">No report generated yet. Fill in the details and click "Generate Report."</p>
+        </div>
+
+        <!-- Updated Report Table Display Area -->
+        <div class="mt-4">
+            <div class="table-responsive d-none" id="reportTableContainer">
+                <!-- Button Group for Export and Actions -->
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <!-- Updated Search Bar -->
+                    <div class="input-group w-30">
+                        <input type="text"
+                               id="searchTable"
+                               class="form-control rounded-pill shadow-sm"
+                               placeholder="Search for products, codes, or categories..."
+                               aria-label="Search">
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div>
+                        <button id="refreshTable" class="btn btn-outline-secondary me-2" title="Refresh Table">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                        <button id="downloadPdf" class="btn btn-outline-danger me-2" title="Download PDF">
+                            <i class="fas fa-file-pdf"></i>
+                        </button>
+                        <button id="downloadExcel" class="btn btn-outline-success me-2" title="Download Excel">
+                            <i class="fas fa-file-excel"></i>
+                        </button>
+                        <button id="downloadCsv" class="btn btn-outline-primary" title="Download CSV">
+                            <i class="fas fa-file-alt"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <table class="table table-striped table-bordered mt-4">
+                    <thead class="table-primary">
+                        <tr>
+                            <th>Product Name</th>
+                            <th>Code</th>
+                            <th>Category</th>
+                            <th style="text-align: center;">Available Quantity</th>
+                            <th>Store</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+<!-- History Modal -->
+<div class="modal fade" id="historyModal" tabindex="-1" aria-labelledby="historyModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="historyModalLabel">Stock History</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- In your modal body replace/update the historyContent container -->
+                <div id="historyContent" style="position: relative; min-height: 200px;">
+
+                    <!-- Loader Overlay (hidden by default) -->
+                    <div id="historyLoader" class="history-loader" style="display: none;">
+                        <div class="spinner"></div>
+                        <div class="loader-text">Loading records, please wait...</div>
+                    </div>
+
+                    <table class="table table-striped table-bordered">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Reference No</th>
+                                <th>Store</th>
+                                <th>Stock Type</th>
+                                <th>Quantity</th>
+                                <th>Transaction Date</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript -->
+<script>
+    $(document).ready(function () {
+        // Ensure loader is hidden on page load
+        $('#skeletonLoader').hide();
+        // Handle Generate Report button click
+        $('#generateReport').on('click', function () {
+            const storeId = $('#StoreId').val();
+            const productId = $('#ProductId').val();
+            const dateRange = $('#dateRange').val();
+
+            if (!storeId || !productId) {
+                toastr.warning("Please select a store and product.", "Validation Error");
+                return;
+            }
+
+            const url = '@Url.Action("GetStockReport", "StockReport")';
+
+            // Change button state: disable it and show the inline loader
+            $('#generateReport').prop('disabled', true);
+            $('.btn-normal').hide();
+            $('.btn-loading').show();
+
+            // If the table container is already visible, show the table and hide the default section
+            $('#reportTableContainer').removeClass('d-none');
+            $('#reportSection').addClass('d-none');
+
+            // Fetch data via AJAX with dateRange included
+            $.ajax({
+                url: url,
+                type: 'GET',
+                data: { storeId, productId, dateRange },
+                success: function (data) {
+                    const $tableBody = $('#reportTableBody');
+                    $tableBody.empty();
+                    if (data && data.length > 0) {
+                        data.forEach(item => {
+                            $tableBody.append(
+                                `<tr>
+                                        <td>${item.productName}</td>
+                                        <td>${item.code}</td>
+                                        <td>${item.category}</td>
+                                        <td>
+                                            <div class="d-flex justify-content-center">
+                                                <span class="badge bg-info">
+                                                    ${item.availableQuantity} ${item.unit}
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>${item.location}</td>
+                                        <td>
+                                            <a href="javascript:void(0);" onclick="viewStockHistory(${item.productId},'${storeId}')" class="btn btn-outline-primary btn-sm">
+                                                <i class="fas fa-history"></i> History
+                                            </a>
+                                        </td>
+                                    </tr>`
+                            );
+                        });
+                        $('#reportTableContainer').removeClass('d-none');
+                        toastr.success("Report generated successfully.", "Success");
+                    } else {
+                        toastr.info("No data found for the selected criteria.", "No Data");
+                        $('#reportTableContainer').addClass('d-none');
+                        $('#reportSection').removeClass('d-none');
+                    }
+                },
+                error: function () {
+                    toastr.error("An error occurred while fetching the report.", "Error");
+                },
+                complete: function () {
+                    // Hide loader and re-enable button
+                    $('#generateReport').prop('disabled', false);
+                    $('.btn-loading').hide();
+                    $('.btn-normal').show();
+                }
+            });
+        });
+    });
+
+    // Function to view stock history with date filter
+    function viewStockHistory(productId, storeId) {
+        // If "All" is passed, use 0
+        if (storeId === "All") {
+            storeId = 0;
+        }
+        const dateRange = $('#dateRange').val();
+
+        // Clear any previous history content and add the loader overlay
+        $('#historyContent').empty().html(`
+                <div id="historyLoader" class="history-loader">
+                    <div class="spinner"></div>
+                    <div class="loader-text">Loading records, please wait...</div>
+                </div>
+            `);
+
+        // Open the modal immediately
+        $('#historyModal').modal('show');
+
+        // AJAX call to fetch stock history with dateRange
+        const url = '@Url.Action("GenerateStockHistoryReport", "StockReport")';
+        $.ajax({
+            url: url,
+            type: 'GET',
+            data: {
+                ProductId: productId,
+                StoreId: storeId,
+                dateRange: dateRange
+            },
+            success: function (data) {
+                // Remove loader overlay
+                $('#historyLoader').remove();
+                let contentHtml = '';
+
+                if (data && data.length > 0) {
+                    contentHtml += `
+                            <table class="table table-striped table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Reference No</th>
+                                        <th>Store</th>
+                                        <th>Stock Type</th>
+                                        <th>Quantity</th>
+                                        <th>Transaction Date</th>
+                                        <th>Remarks</th>
+                                    </tr>
+                                </thead>
+                                <tbody>`;
+                    data.forEach((item, index) => {
+                        const quantityBadge = item.quantity > 0
+                            ? `<span class="badge bg-success">${item.quantity} ${item.unit}</span>`
+                            : `<span class="badge bg-danger">${Math.abs(item.quantity)} ${item.unit}</span>`;
+                        
+                        //const referenceStyle = item.referenceNo
+                        //    ? `<span class="fw-bold text-primary">${item.referenceNo}</span>`
+                        //    : `<span class="text-muted">No Reference</span>`;
+
+                        let referenceStyle;
+                        if (item.referenceNo) {
+                            // Extract the numeric part after the hyphen
+                            const orderId = item.referenceNo.split('-')[1];
+                            if (item.referenceNo.startsWith("SO-")) {
+                                // For sale orders, link to sale order details
+                                referenceStyle = `<a href="/Sale/Upsert/${orderId}" class="fw-bold text-primary" target="_blank">${item.referenceNo}</a>`;
+                            } else if (item.referenceNo.startsWith("PO-")) {
+                                // For purchase orders, link to purchase order details
+                                referenceStyle = `<a href="/PurchaseOrder/Upsert/${orderId}" class="fw-bold text-primary" target="_blank">${item.referenceNo}</a>`;
+                            } else if (item.referenceNo.startsWith("ST-")) {
+                                // For stock transfers, link to stock transfer details
+                                referenceStyle = `<a href="/StockTransfer/TransferWToS/${orderId}" class="fw-bold text-primary" target="_blank">${item.referenceNo}</a>`;
+                            } else if (item.referenceNo.startsWith("AD-")) {
+                                // For stock transfers, link to stock transfer details
+                                referenceStyle = `<a href="/StockAdjustment/Upsert/${orderId}" class="fw-bold text-primary" target="_blank">${item.referenceNo}</a>`;
+                            }else {
+                                // If none of the prefixes match, display it normally
+                                referenceStyle = `<span class="fw-bold text-primary">${item.referenceNo}</span>`;
+                            }
+                        } else {
+                            referenceStyle = `<span class="text-muted">No Reference</span>`;
+                        }
+
+
+                        contentHtml += `
+                                <tr>
+                                    <td>${index + 1}</td>
+                                    <td>${referenceStyle}</td>
+                                    <td>${item.store}</td>
+                                    <td>${item.stockType}</td>
+                                    <td>
+                                        <div class="d-flex justify-content-center">
+                                            ${quantityBadge}
+                                        </div>
+                                    </td>
+                                    <td>${item.transactionDate}</td>
+                                    <td>${item.remarks || "No Remarks"}</td>
+                                </tr>`;
+                    });
+                    contentHtml += `
+                                </tbody>
+                            </table>`;
+                } else {
+                    contentHtml = `
+                            <div class="alert alert-info border-0 shadow-sm" role="alert" style="font-size: 1.1rem;">
+                                <div class="d-flex align-items-center justify-content-center">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <span>No history available for the selected product.</span>
+                                </div>
+                            </div>`;
+                }
+                // Append the content into the modal body
+                $('#historyContent').html(contentHtml);
+            },
+            error: function () {
+                $('#historyContent').html('<p class="text-center text-danger">An error occurred while fetching the history.</p>');
+            }
+        });
+    }
+
+    $('#downloadPdf').on('click', function () {
+        const storeId = $('#StoreId').val();
+        const productId = $('#ProductId').val();
+        const dateRange = $('#dateRange').val();
+
+        if (!storeId) {
+            toastr.warning("Please select a store.", "Validation Error");
+            return;
+        }
+
+        const url = '@Url.Action("ExportStockReportToPdf", "StockReport")';
+
+        // Create and submit a form to download PDF with dateRange
+        const form = $('<form>', {
+            action: url,
+            method: 'POST',
+            target: '_blank',
+            style: 'display: none;'
+        });
+
+        form.append($('<input>', { name: 'storeId', value: storeId }));
+        form.append($('<input>', { name: 'productId', value: productId }));
+        form.append($('<input>', { name: 'dateRange', value: dateRange }));
+
+        $('body').append(form);
+        form.submit();
+        form.remove();
+    });
+
+    $('#downloadExcel').on('click', function () {
+        const tableBody = document.getElementById('reportTableBody');
+        const rows = tableBody.querySelectorAll('tr');
+
+        if (rows.length === 0) {
+            toastr.warning("No data available to export.", "Warning");
+            return;
+        }
+        // Prepare CSV content
+        let csvContent = "data:text/csv;charset=utf-8,";
+        const headers = ["Product Name", "Code", "Category", "Available Quantity", "Store"];
+        csvContent += headers.join(",") + "\n";
+
+        // Add rows
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            const rowData = Array.from(cells).slice(0, -1).map(cell => `"${cell.textContent.trim()}"`);
+            csvContent += rowData.join(",") + "\n";
+        });
+
+        // Create a downloadable link and trigger download
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "StoreStockReport.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    });
+
+    // Get references to the search input and table for filtering
+    const searchInput = document.getElementById('searchTable');
+    const tableBody = document.getElementById('reportTableBody');
+
+    // Create a "No products found" message row
+    const noResultsMessage = document.createElement('tr');
+    noResultsMessage.innerHTML = `
+            <td colspan="6" class="text-center text-muted">No products found. Please try another search term.</td>
+        `;
+    noResultsMessage.style.display = 'none';
+    tableBody.appendChild(noResultsMessage);
+
+    // Add event listener for the search input to filter table rows
+    searchInput.addEventListener('input', function () {
+        const searchTerm = this.value.toLowerCase();
+        const rows = tableBody.querySelectorAll('tr');
+        let visibleRowCount = 0;
+
+        rows.forEach(row => {
+            if (row === noResultsMessage) return;
+            const rowText = row.textContent.toLowerCase();
+            if (rowText.includes(searchTerm)) {
+                row.style.display = '';
+                visibleRowCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        noResultsMessage.style.display = visibleRowCount === 0 ? '' : 'none';
+    });
+
+    $(document).ready(function () {
+        // Initialize Select2 for dropdowns
+        initializeDropdown("#StoreId", "store", "@ViewData["SelectedStoreId"]");
+        initializeDropdown("#ProductId", "product", "@ViewData["SelectedProductId"]");
+
+        function initializeDropdown(selector, entityType, selectedId) {
+            $(selector).select2({
+                placeholder: `Search for a ${entityType}`,
+                minimumInputLength: 0,
+                ajax: {
+                    url: '@Url.Action("GetDropdownData", "StockReport")',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) {
+                        return {
+                            entityType: entityType,
+                            searchTerm: params.term || "",
+                            page: params.page || 1
+                        };
+                    },
+                    processResults: function (data) {
+                        return {
+                            results: [
+                                { id: "All", text: "All" },
+                                ...data.items
+                            ],
+                            pagination: {
+                                more: data.hasMore
+                            }
+                        };
+                    }
+                }
+            });
+        }
+    });
+</script>

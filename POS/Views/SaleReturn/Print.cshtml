@@ -1,0 +1,160 @@
+﻿@model POS.Models.Sale
+
+@{
+    ViewData["Title"] = "Print Sale Invoice";
+}
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var companyName = defaultSetting?.CompanyName ?? "[Company Name]";
+    var companyAddress = defaultSetting?.Address ?? "[Street Address]";
+    var companyPhone = defaultSetting?.CompanyPhone ?? "(000) 000-0000";
+    var companyWebsite = defaultSetting?.DevelopedBy ?? "www.example.com";
+    ViewData["LogoPath"] = defaultSetting?.LogoPath ?? "~/img/stockicon.png";
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$";
+    var isCurrencyIconRightSide = defaultSetting?.IsCurrencyIconRightSide ?? false;
+}
+
+<div class="container mt-4" id="printableArea" style="padding: 10px; border: 1px solid #ddd; background-color: #fff; font-family: Arial, sans-serif; width: 210mm; min-height: 297mm;">
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+        <div>
+            <img src="@ViewData["LogoPath"]?.ToString()" alt="Company Logo" style="height: 50px;" onerror="this.onerror=null; this.src='/img/stockicon.png';" />
+        </div>
+        <div class="text-center">
+            <h2 class="text-uppercase fw-bold mb-0" style="letter-spacing: 1px; color: #333;">Sale Invoice</h2>
+        </div>
+        <div class="text-end">
+            <p class="mb-0"><strong>Date:</strong> @Model.SaleDate.ToString("MM/dd/yyyy")</p>
+            <p class="mb-0"><strong>Invoice ID:</strong> SO-@Model.Id</p>
+        </div>
+    </div>
+
+    <!-- Company Details -->
+    <div class="mb-3">
+        <h6 class="fw-bold" style="text-transform: uppercase; color: #555;">@companyName</h6>
+        <p class="mb-0" style="text-transform: uppercase; color: #777;">@companyAddress</p>
+        <p class="mb-0" style="color: #777;">Phone: @companyPhone</p>
+        <p style="text-transform: uppercase; color: #777;">Website: <a href="@companyWebsite" target="_blank">@companyWebsite</a></p>
+    </div>
+
+    <!-- Customer and Store Details -->
+    <div class="row mb-3">
+        <div class="col-sm-6 col-md-6">
+            <h6 class="bg-dark text-white p-2 text-uppercase">Customer</h6>
+            <p class="mb-0"><strong>@Model.Customer.Name</strong></p>
+            <p class="mb-0">Phone: @Model.Customer.PhoneNumber</p>
+        </div>
+        <div class="col-sm-6 col-md-6">
+            <h6 class="bg-dark text-white p-2 text-uppercase">Store</h6>
+            <p class="mb-0"><strong>@Model.Store.StoreName</strong></p>
+            <p>@Model.Store.City</p>
+        </div>
+    </div>
+
+    <!-- Order Details Table -->
+    <div class="table-responsive mb-3">
+        <table class="table table-bordered" style="border-collapse: collapse; font-size: 12px;">
+            <thead class="bg-dark text-white">
+                <tr>
+                    <th style="width: 5%;">#</th>
+                    <th style="width: 45%;">Product</th>
+                    <th style="width: 15%;">Quantity</th>
+                    <th style="width: 15%;">Unit Price</th>
+                    <th style="width: 20%;">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var detail in Model.SaleDetails.Select((value, index) => new { Value = value, Index = index }))
+                {
+                    <tr>
+                        <td>@(detail.Index + 1)</td>
+                        <td>@detail.Value.Product.Name</td>
+                        <td>@detail.Value.Quantity</td>
+                        <td>
+                            @(isCurrencyIconRightSide
+                                ? $"{detail.Value.NetUnitPrice:F2}{currencySymbol}"
+                                : $"{currencySymbol}{detail.Value.NetUnitPrice:F2}")
+                        </td>
+                        <td>
+                            @(isCurrencyIconRightSide
+                                ? $"{detail.Value.Subtotal:F2}{currencySymbol}"
+                                : $"{currencySymbol}{detail.Value.Subtotal:F2}")
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Totals Section -->
+    <div class="row">
+        <div class="col-sm-8 col-md-8">
+            <h6 class="fw-bold text-uppercase">Note:</h6>
+            <p style="white-space: pre-wrap; font-size: 12px;">@Model.Note</p>
+        </div>
+        <div class="col-sm-4 col-md-4">
+            <div class="border p-2 bg-light">
+                <p class="mb-1" style="font-size: 12px;">
+                    <strong>Subtotal:</strong>
+                    @(isCurrencyIconRightSide
+                        ? $"{Model.TotalCost:F2}{currencySymbol}"
+                        : $"{currencySymbol}{Model.TotalCost:F2}")
+                </p>
+                <p class="mb-1" style="font-size: 12px;">
+                    <strong>Tax:</strong>
+                    @(isCurrencyIconRightSide
+                        ? $"{Model.OrderTax:F2}{currencySymbol}"
+                        : $"{currencySymbol}{Model.OrderTax:F2}")
+                </p>
+                <p class="mb-1" style="font-size: 12px;">
+                    <strong>Shipping:</strong>
+                    @(isCurrencyIconRightSide
+                        ? $"{Model.ShippingCost:F2}{currencySymbol}"
+                        : $"{currencySymbol}{Model.ShippingCost:F2}")
+                </p>
+                <p class="mb-1" style="font-size: 12px;">
+                    <strong>Paid Amount:</strong>
+                    @(isCurrencyIconRightSide
+                        ? $"{Model.PaidAmount:F2}{currencySymbol}"
+                        : $"{currencySymbol}{Model.PaidAmount:F2}")
+                </p>
+                <p class="mb-1 fw-bold" style="font-size: 12px;">
+                    <strong>Balance:</strong>
+                    @(isCurrencyIconRightSide
+                        ? $"{Model.Balance:F2}{currencySymbol}"
+                        : $"{currencySymbol}{Model.Balance:F2}")
+                </p>
+                <hr />
+                <p class="mb-0 fw-bold" style="font-size: 14px;">
+                    <strong>Total:</strong>
+                    @(isCurrencyIconRightSide
+                        ? $"{Model.TotalCost:F2}{currencySymbol}"
+                        : $"{currencySymbol}{Model.TotalCost:F2}")
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Section -->
+    <div class="text-center mt-4">
+        <p class="text-muted" style="font-size: 12px;">Thank you for your business!</p>
+        <p class="text-muted" style="font-size: 12px;">For any queries, please contact us at <a href="mailto:support@example.com">support@example.com</a>.</p>
+    </div>
+</div>
+
+<!-- Print Button -->
+<div class="text-center mt-4">
+    <button class="btn btn-primary btn-lg" onclick="printDiv('printableArea')">Print Invoice</button>
+</div>
+
+<script>
+    function printDiv(divId) {
+        var printContents = document.getElementById(divId).innerHTML;
+        var originalContents = document.body.innerHTML;
+        document.body.innerHTML = printContents;
+        window.print();
+        document.body.innerHTML = originalContents;
+        location.reload(); // Refresh to reset the page content
+    }
+</script>

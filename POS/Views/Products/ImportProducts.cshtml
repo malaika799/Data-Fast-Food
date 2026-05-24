@@ -1,0 +1,193 @@
+﻿@model POS.ViewModels.ImportProductViewModel
+
+@{
+    ViewData["Title"] = "Import Products";
+}
+
+<partial name="_Notification" />
+
+<!-- Page Header -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-4">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="Products" asp-action="Index">Products</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <span class="icon-item-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-list-details">
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                                <path d="M13 5h8"></path>
+                                <path d="M13 9h5"></path>
+                                <path d="M13 15h8"></path>
+                                <path d="M13 19h5"></path>
+                                <path d="M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                                <path d="M3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                            </svg>
+                        </span>
+                    </span>
+                    Product List
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Import CSV Form -->
+<form asp-action="ImportCSV" method="post" enctype="multipart/form-data" id="importForm">
+    <div class="card mt-4 border border-secondary rounded">
+        <div class="card-body p-4">
+            <div class="mb-3">
+                <label class="form-label">Upload CSV File</label>
+                <input asp-for="CsvFile" type="file" id="csvFile" name="csvFile" class="form-control" accept=".csv" />
+                <span asp-validation-for="CsvFile" class="text-danger"></span>
+                <small class="text-muted">Supported format: .csv. A maximum of 10,000 products can be imported per file.</small>
+            </div>
+
+            <div class="mb-3">
+                <a asp-action="DownloadCSVFormat" class="btn btn-info">Download CSV Template</a>
+                <small class="text-muted ms-2">Download the CSV template to ensure proper formatting.</small>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loadingIndicator" class="text-center mt-4" style="display: none;">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p>Loading data...</p>
+            </div>
+
+            <div class="d-flex justify-content-end gap-3 mt-4">
+                <button id="importButton" type="submit" class="btn btn-primary" data-loading-text="Processing...">
+                    Import
+                </button>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-light-danger text-danger">Cancel</a>
+            </div>
+
+            <!-- Preview CSV Data -->
+            <div id="csvPreviewContainer" class="table-responsive mt-4" style="display: none;">
+                <h5 class="fw-semibold">CSV Preview</h5>
+                <table class="table table-bordered table-striped">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Product Name</th>
+                            <th>Code</th>
+                            <th>Category</th>
+                            <th>Brand</th>
+                            <th>Unit</th>
+                            <th>Cost</th>
+                            <th>Price</th>
+                            <th>Quantity Alert</th>
+                        </tr>
+                    </thead>
+                    <tbody id="csvPreviewBody">
+                        <!-- Preview rows will be dynamically added here -->
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</form>
+
+<script>
+    document.getElementById('csvFile').addEventListener('change', function (event) {
+        const file = event.target.files[0];
+        const previewContainer = document.getElementById('csvPreviewContainer');
+        const previewBody = document.getElementById('csvPreviewBody');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+
+        if (!file || !file.type.endsWith('csv')) {
+            toastr.warning('Please upload a valid CSV file.', 'Invalid File');
+            event.target.value = ''; // Reset file input
+            previewContainer.style.display = 'none';
+            loadingIndicator.style.display = 'none';
+            return;
+        }
+
+        // Show loading spinner
+        loadingIndicator.style.display = 'block';
+
+        const reader = new FileReader();
+
+        reader.onload = function (e) {
+            setTimeout(() => {
+                const csvData = e.target.result.trim(); // Remove any leading/trailing whitespace
+                const rows = csvData.split('\n').filter(row => row.trim() !== ''); // Filter out empty rows
+
+                if (rows.length <= 1) {
+                    toastr.error('The uploaded CSV file is empty or improperly formatted.', 'File Error');
+                    previewContainer.style.display = 'none';
+                    loadingIndicator.style.display = 'none';
+                    return;
+                }
+
+                if (rows.length > 10001) { // Allow 10,000 rows + 1 header row
+                    toastr.error('The uploaded CSV file exceeds the maximum allowed row limit of 10,000.', 'Row Limit Exceeded');
+                    event.target.value = ''; // Reset file input
+                    previewContainer.style.display = 'none';
+                    loadingIndicator.style.display = 'none';
+                    return;
+                }
+
+                // Clear the preview table
+                previewBody.innerHTML = '';
+
+                // Process all rows (skipping the header)
+                rows.slice(1).forEach((row, index) => {
+                    const cols = row.split(',').map(col => col.trim()); // Split and trim each column
+                    if (cols.length >= 8) { // Ensure there are enough columns
+                        const rowHtml = `<tr>
+                            <td>${index + 1}</td>
+                            <td>${cols[0]}</td>
+                            <td>${cols[1]}</td>
+                            <td>${cols[2]}</td>
+                            <td>${cols[3]}</td>
+                            <td>${cols[4]}</td>
+                            <td>${cols[5]}</td>
+                            <td>${cols[6]}</td>
+                            <td>${cols[7]}</td>
+                        </tr>`;
+                        previewBody.insertAdjacentHTML('beforeend', rowHtml);
+                    } else {
+                        console.warn(`Row ${index + 1} skipped due to insufficient columns:`, row);
+                    }
+                });
+
+                // Hide loading spinner and show the preview container
+                loadingIndicator.style.display = 'none';
+                previewContainer.style.display = 'block';
+            }, 500); // Simulate delay for loading spinner (remove in production)
+        };
+
+        reader.onerror = function () {
+            toastr.error('An error occurred while reading the file.', 'File Error');
+            previewContainer.style.display = 'none';
+            loadingIndicator.style.display = 'none';
+        };
+
+        reader.readAsText(file);
+    });
+
+
+
+    // Add a loading indicator to the "Import" button on form submission
+    document.getElementById('importForm').addEventListener('submit', function (event) {
+        const importButton = document.getElementById('importButton');
+
+        // Show loading text and disable the button
+        importButton.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...';
+        importButton.disabled = true;
+    });
+</script>

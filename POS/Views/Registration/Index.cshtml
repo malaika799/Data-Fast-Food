@@ -1,0 +1,329 @@
+﻿<!-- Tenant Registration Form -->
+@model TenantRegistrationModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Launch Your POS System | Store Setup</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #fa896b;
+            --primary-dark: #f9734b;
+            --text: #2d3748;
+            --border: #e2e8f0;
+            --bg: #f8fafc;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #fff5f5 0%, #f8fafc 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .register-card {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.08);
+            width: 100%;
+            max-width: 800px;
+            padding: 2.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+            .register-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: var(--primary);
+            }
+
+        .card-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+            .card-header h1 {
+                color: var(--text);
+                font-size: 1.8rem;
+                font-weight: 600;
+                margin-bottom: 0.5rem;
+            }
+
+            .card-header p {
+                color: #64748b;
+                font-size: 0.95rem;
+                line-height: 1.5;
+            }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group {
+            margin-bottom: 1.25rem;
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.875rem 1rem 0.875rem 2.75rem;
+            border: 2px solid var(--border);
+            border-radius: 0.75rem;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+            .form-control:focus {
+                border-color: var(--primary);
+                box-shadow: 0 0 0 3px rgba(250, 137, 107, 0.15);
+                outline: none;
+            }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 1rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+            .btn-primary:hover {
+                background: var(--primary-dark);
+                transform: translateY(-1px);
+            }
+
+        .validation-summary {
+            background: #fff0f0;
+            color: #dc2626;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .field-validation-error {
+            display: block;
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            color: #dc2626;
+        }
+
+        .info-text {
+            font-size: 0.875rem;
+            color: #64748b;
+            margin-top: 0.25rem;
+        }
+
+        @@media (max-width: 640px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+
+            .register-card {
+                padding: 1.5rem;
+            }
+
+            .card-header h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="register-card">
+        <div class="card-header">
+            <h1>Launch Your POS System</h1>
+            <p>Configure your retail ecosystem in 5 minutes. Start selling smarter today!</p>
+        </div>
+
+        <form asp-action="Register" method="post">
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+            <!-- Store Configuration Section -->
+            <div class="input-group">
+                <label class="form-label" asp-for="Slug">Store Domain</label>
+                <div class="input-icon">
+                    <i class="fas fa-globe"></i>
+                </div>
+                <input asp-for="Slug" class="form-control" placeholder="your-retail-brand" />
+                <span class="info-text">This will be your permanent store URL (e.g. yourbrand.possystem.com)</span>
+                <span asp-validation-for="Slug" class="field-validation-error"></span>
+            </div>
+
+            <!-- Plan Configuration Grid -->
+            <div class="grid-container">
+                <div class="input-group">
+                    <label class="form-label" asp-for="PlanName">Subscription Plan</label>
+                    <div class="input-icon">
+                        <i class="fas fa-box-open"></i>
+                    </div>
+                    <select asp-for="PlanName" class="form-control">
+                        <option value="Starter">Starter</option>
+                        <option value="Professional">Professional</option>
+                        <option value="Enterprise">Enterprise</option>
+                    </select>
+                    <span asp-validation-for="PlanName" class="field-validation-error"></span>
+                </div>
+
+                <div class="input-group">
+                    <label class="form-label" asp-for="Trialdays">Trial Period</label>
+                    <div class="input-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <input asp-for="Trialdays" type="number" class="form-control" placeholder="14" min="7" max="30" />
+                    <span class="info-text">Days (7-30)</span>
+                    <span asp-validation-for="Trialdays" class="field-validation-error"></span>
+                </div>
+            </div>
+
+            <!-- Business Scale Section -->
+            <div class="grid-container">
+                <div class="input-group">
+                    <label class="form-label" asp-for="NumberofStores">Store Locations</label>
+                    <div class="input-icon">
+                        <i class="fas fa-store"></i>
+                    </div>
+                    <input asp-for="NumberofStores" type="number" class="form-control" min="1" max="100" />
+                    <span class="info-text">Physical outlets</span>
+                    <span asp-validation-for="NumberofStores" class="field-validation-error"></span>
+                </div>
+
+                <div class="input-group">
+                    <label class="form-label" asp-for="NumberofWarehouse">Warehouses</label>
+                    <div class="input-icon">
+                        <i class="fas fa-warehouse"></i>
+                    </div>
+                    <input asp-for="NumberofWarehouse" type="number" class="form-control" min="0" max="50" />
+                    <span class="info-text">Storage facilities</span>
+                    <span asp-validation-for="NumberofWarehouse" class="field-validation-error"></span>
+                </div>
+
+                <div class="input-group">
+                    <label class="form-label" asp-for="Numberofusers">Team Members</label>
+                    <div class="input-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <input asp-for="Numberofusers" type="number" class="form-control" min="1" max="100" />
+                    <span class="info-text">Simultaneous users</span>
+                    <span asp-validation-for="Numberofusers" class="field-validation-error"></span>
+                </div>
+            </div>
+
+            <!-- Timeline Section -->
+            <div class="grid-container">
+                <div class="input-group">
+                    <label class="form-label" asp-for="PlanStartDate">Start Date</label>
+                    <div class="input-icon">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <input asp-for="PlanStartDate" type="date" class="form-control" />
+                    <span asp-validation-for="PlanStartDate" class="field-validation-error"></span>
+                </div>
+
+                <div class="input-group">
+                    <label class="form-label" asp-for="PlanEndDate">Renewal Date</label>
+                    <div class="input-icon">
+                        <i class="fas fa-calendar-check"></i>
+                    </div>
+                    <input asp-for="PlanEndDate" type="date" class="form-control" />
+                    <span asp-validation-for="PlanEndDate" class="field-validation-error"></span>
+                </div>
+
+                <div class="input-group">
+                    <label class="form-label" asp-for="LastPaymentDate">Last Payment</label>
+                    <div class="input-icon">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <input asp-for="LastPaymentDate" type="date" class="form-control" />
+                    <span asp-validation-for="LastPaymentDate" class="field-validation-error"></span>
+                </div>
+            </div>
+
+            <!-- Admin Credentials Section -->
+            <div class="grid-container">
+                <div class="input-group">
+                    <label class="form-label" asp-for="AdminEmail">Admin Email</label>
+                    <div class="input-icon">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <input asp-for="AdminEmail" type="email" class="form-control" placeholder="admin@yourcompany.com" />
+                    <span asp-validation-for="AdminEmail" class="field-validation-error"></span>
+                </div>
+
+                <div class="input-group">
+                    <label class="form-label" asp-for="AdminPassword">System Password</label>
+                    <div class="input-icon">
+                        <i class="fas fa-lock"></i>
+                    </div>
+                    <input asp-for="AdminPassword" type="password" class="form-control" placeholder="••••••••" />
+                    <span class="info-text">Minimum 8 characters</span>
+                    <span asp-validation-for="AdminPassword" class="field-validation-error"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-primary">
+                <i class="fas fa-rocket"></i>
+                Launch My POS System
+            </button>
+
+            <p class="info-text" style="margin-top: 1rem; text-align: center;">
+                By submitting, you agree to our <a href="#" style="color: var(--primary);">Terms of Service</a>
+                and <a href="#" style="color: var(--primary);">Privacy Policy</a>
+            </p>
+        </form>
+    </div>
+
+    <partial name="_ValidationScriptsPartial" />
+</body>
+</html>

@@ -1,0 +1,174 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Remove="wwwroot\dist\libs\bootstrap-material-datetimepicker\moment.js" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <_ContentIncludedByDefault Remove="wwwroot\dist\libs\bootstrap-material-datetimepicker\moment.js" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\dist\css\bootstrap-theme.min.css" />
+    <Content Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\dist\css\bootstrap.min.css" />
+    <Content Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\dist\fonts\glyphicons-halflings-regular.eot" />
+    <Content Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\dist\fonts\glyphicons-halflings-regular.ttf" />
+    <Content Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\dist\fonts\glyphicons-halflings-regular.woff" />
+    <Content Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\fonts\glyphicons-halflings-regular.eot" />
+    <Content Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\fonts\glyphicons-halflings-regular.ttf" />
+    <Content Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\fonts\glyphicons-halflings-regular.woff" />
+    <Content Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\grunt\configBridge.json" />
+    <Content Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\grunt\npm-shrinkwrap.json" />
+    <Content Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\jquery\AUTHORS.txt" />
+    <Content Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\jquery\LICENSE.txt" />
+    <Content Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\jquery\sizzle\LICENSE.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\moment.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\dist\fonts\glyphicons-halflings-regular.svg" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\dist\fonts\glyphicons-halflings-regular.woff2" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\dist\js\bootstrap.min.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\dist\js\npm.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\fonts\glyphicons-halflings-regular.svg" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\fonts\glyphicons-halflings-regular.woff2" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\grunt\bs-commonjs-generator.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\grunt\bs-glyphicons-data-generator.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\grunt\bs-lessdoc-parser.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\grunt\bs-raw-files-generator.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\grunt\change-version.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\js\affix.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\js\alert.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\js\button.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\js\carousel.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\js\collapse.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\js\dropdown.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\js\modal.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\js\popover.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\js\scrollspy.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\js\tab.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\js\tooltip.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\bootstrap\js\transition.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\jquery\dist\jquery.min.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\jquery\dist\jquery.slim.min.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\jquery\sizzle\dist\sizzle.min.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\ender.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\af.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ar-ma.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ar-sa.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ar-tn.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ar.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\az.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\be.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\bg.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\bn.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\bo.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\br.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\bs.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ca.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\cs.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\cv.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\cy.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\da.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\de-at.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\de.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\el.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\en-au.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\en-ca.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\en-gb.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\eo.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\es.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\et.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\eu.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\fa.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\fi.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\fo.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\fr-ca.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\fr.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\fy.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\gl.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\he.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\hi.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\hr.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\hu.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\hy-am.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\id.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\is.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\it.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ja.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\jv.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ka.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\km.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ko.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\lb.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\lt.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\lv.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\me.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\mk.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ml.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\mr.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ms-my.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ms.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\my.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\nb.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ne.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\nl.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\nn.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\pl.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\pt-br.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\pt.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ro.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ru.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\si.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\sk.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\sl.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\sq.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\sr-cyrl.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\sr.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\sv.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\ta.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\th.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\tl-ph.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\tr.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\tzl.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\tzm-latn.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\tzm.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\uk.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\uz.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\vi.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\zh-cn.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\locale\zh-tw.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\min\locales.min.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\min\moment-with-locales.min.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\min\moment.min.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\min\tests.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\moment.js" />
+    <None Include="wwwroot\dist\libs\bootstrap-material-datetimepicker\node_modules\moment\package.js" />
+    <None Include="wwwroot\dist\libs\kanban\node_modules\debug\debug.js" />
+    <None Include="wwwroot\dist\libs\kanban\node_modules\debug\index.js" />
+    <None Include="wwwroot\dist\libs\kanban\node_modules\debug\lib\debug.js" />
+    <None Include="wwwroot\pos\fonts\bootstrap-icons.woff2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="6.0.35" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="6.0.35" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="6.0.35" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="6.0.35" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="6.0.35">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="6.0.18" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.7" />
+    <PackageReference Include="SkiaSharp" Version="3.119.0" />
+    <PackageReference Include="ZXing.Net" Version="0.16.10" />
+  </ItemGroup>
+
+</Project>

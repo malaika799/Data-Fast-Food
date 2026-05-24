@@ -1,0 +1,195 @@
+﻿@{
+    ViewData["Title"] = "Delivery Note List";
+}
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$"; // Default to "$" if no symbol is available
+    var isCurrencyIconRightSide = defaultSetting?.IsCurrencyIconRightSide ?? false; // For right/left positioning
+}
+
+<partial name="_Notification" />
+
+<!-- Card container for better appearance -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-2">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="DeliveryNote" asp-action="Index">Delivery Notes</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">Index</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a asp-controller="DeliveryNote" asp-action="Upsert" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-circle-plus">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                            <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"></path>
+                            <path d="M9 12h6"></path>
+                            <path d="M12 9v6"></path>
+                        </svg>
+                    </span>
+                    Add New Delivery Note
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4 border border-secondary rounded">
+
+    <!-- Custom Processing Message Container -->
+    <div id="custom-processing-message" class="custom-processing-message justify-content-center position-absolute w-100 h-100" style="display: none;">
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <h4 class="text-primary" style="margin-left:-20px; margin-top:10px">Loading...</h4>
+    </div>
+
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="DeliveryNoteList" class="table border table-striped table-bordered text-nowrap dataTable">
+                <thead>
+                    <tr>
+                        <th>Delivery Date</th>
+                        <th>Customer</th>
+                        <th>Delivery Location</th>
+                        <th>Total Amount</th>
+                        <th>Delivery Status</th>
+                        <th>Rider's Name</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Script for DataTable and custom processing message handling -->
+<script>
+    $(document).ready(function () {
+        var firstLoad = true;
+
+        var table = $('#DeliveryNoteList').DataTable({
+            "processing": true,
+            "serverSide": true,
+            "deferRender": true,
+            "pageLength": 10,
+            "ajax": {
+                "url": "@Url.Action("GetDeliveryNoteList", "DeliveryNote")",
+                "type": "POST",
+                "beforeSend": function () {
+                    if (firstLoad) {
+                        $('#custom-processing-message').show();
+                    }
+                },
+                "complete": function () {
+                    if (firstLoad) {
+                        $('#custom-processing-message').hide();
+                        firstLoad = false;
+                    }
+                },
+                "error": function () {
+                    if (firstLoad) {
+                        $('#custom-processing-message').hide();
+                    }
+                    alert("Error loading data. Please try again.");
+                }
+            },
+            "columns": [
+                {
+                    "data": "createdDate",
+                    "render": function (data) {
+                        let date = new Date(data);
+                        return date.toLocaleDateString();
+                    }
+                },
+                { "data": "customerName" },
+                { "data": "deliveryLocation" },
+                {
+                    "data": "totalAmount",
+                    "type": "num",
+                    "render": function (data) {
+                        if (@(isCurrencyIconRightSide ? "true" : "false")) {
+                            return parseFloat(data).toFixed(2) + "@currencySymbol";
+                        } else {
+                            return "@currencySymbol" + parseFloat(data).toFixed(2);
+                        }
+                    }
+                },
+                {
+                    "data": "deliveryStatus",
+                    "render": function (data) {
+                        let statusClass = data === "Delivered" ? "bg-success text-white" : "bg-warning text-dark";
+                        return `<span class="badge fw-semibold py-1 w-85 ${statusClass}">${data}</span>`;
+                    }
+                },
+                { "data": "riderName" },
+                {
+                    "data": null,
+                    "orderable": false,
+                    "searchable": false,
+                    "render": function (data, type, row) {
+                        return `
+                            <div class="d-flex gap-2">
+                                <a href="@Url.Action("Print", "DeliveryNote")/${row.id}" class="text-success print" title="Print Delivery Note"><i class="ti ti-printer fs-5"></i></a>
+                                <a href="@Url.Action("Upsert", "DeliveryNote")/${row.id}" class="text-info edit"><i class="ti ti-edit fs-5"></i></a>
+                                <a href="javascript:void(0)" class="text-danger delete" data-id="${row.id}"><i class="ti ti-trash fs-5"></i></a>
+                            </div>
+                            `;
+                    }
+                }
+
+            ],
+            "responsive": true,
+            "autoWidth": false,
+            "language": {
+                "processing": "Processing..."
+            }
+        });
+
+        // SweetAlert Delete Confirmation
+        $('#DeliveryNoteList').on('click', '.delete', function () {
+            var deliveryNoteId = $(this).data('id');
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "You won't be able to revert this!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    deleteDeliveryNote(deliveryNoteId);
+                }
+            });
+        });
+
+        function deleteDeliveryNote(deliveryNoteId) {
+            $.ajax({
+                url: "@Url.Action("Delete", "DeliveryNote")/" + deliveryNoteId,
+                type: "POST",
+                success: function (result) {
+                    if (result.success) {
+                        toastr.success('Delivery Note has been deleted.', 'Deleted!', { timeOut: 1500 });
+                        table.ajax.reload();
+                    } else {
+                        toastr.error('There was an issue deleting the delivery note.', 'Error!', { timeOut: 1500 });
+                    }
+                },
+                error: function () {
+                    toastr.error('There was an issue deleting the delivery note.', 'Error!', { timeOut: 1500 });
+                }
+            });
+        }
+    });
+</script>

@@ -1,0 +1,44 @@
+﻿@model IEnumerable<POS.Models.Tenant>
+@{
+    ViewData["Title"] = "Tenants";
+}
+
+<div class="container py-4">
+    <h2 class="mb-3">All Tenants</h2>
+
+    @if (TempData["ok"] != null)
+    {
+        <div class="alert alert-success">@TempData["ok"]</div>
+    }
+
+    <table class="table table-bordered table-striped align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Slug</th>
+                <th>Store</th>
+                <th>Admin Email</th>
+                <th>Created</th>
+                <th style="width:160px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var t in Model)
+            {
+                <tr>
+                    <td>@t.Id</td>
+                    <td>@t.Slug</td>
+                    <td>@t.PlanName</td>
+                    <td>@t.AdminEmail</td>
+                    <td>@t.CreatedAt.ToString("yyyy-MM-dd")</td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@t.Id" class="btn btn-sm btn-info">Details</a>
+                        <a asp-action="Edit" asp-route-id="@t.Id" class="btn btn-sm btn-primary">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@t.Id" class="btn btn-sm btn-danger"
+                           onclick="return confirm('Delete tenant & database?');">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

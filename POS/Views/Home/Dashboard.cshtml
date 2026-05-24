@@ -1,0 +1,685 @@
+﻿@using Microsoft.AspNetCore.Identity;
+@model SalesOverviewViewModel
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    ViewData["LogoPath"] = defaultSetting?.LogoPath ?? "~/img/stockicon.png";
+    var companyName = defaultSetting?.CompanyName ?? "DynSof";
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$"; // Default to "$" if no symbol is available
+    var exchangeRate = defaultSetting?.Currency?.ExchangeRate ?? 1;
+    var totalAmount = Model.TotalExpenses * exchangeRate;
+    var user = await UserManager.GetUserAsync(User);
+    var fullName = user != null ? $"{user.FirstName} {user.LastName}" : "Guest User";
+
+    /* ─── Current user & avatar ──────────────────────────────────────── */
+    ApplicationUser? currentUser = null;
+    var avatarVirtual = "~/images/products/default.jpg";   // fallback
+    if (SignInManager.IsSignedIn(User))
+    {
+        currentUser = await UserManager.GetUserAsync(User);
+        if (!string.IsNullOrEmpty(currentUser?.ImageUrl))
+            avatarVirtual = currentUser.ImageUrl;
+    }
+    string avatarSrc = Url.Content(avatarVirtual);
+
+    /* ─── Page-level data ────────────────────────────────────────────── */
+    ViewData["Title"] = "Dashboard";
+    var days = ViewBag.Days as List<string>;
+    var sales = ViewBag.Sales as List<decimal>;
+
+}
+
+
+<div class="container-fluid">
+    <div class="row">
+
+        <div class="col-lg-12 d-flex align-items-stretch">
+            <div class="card w-100 bg-light-info overflow-hidden shadow-none">
+                <div class="card-body position-relative">
+                    <div class="row">
+                        <div class="col-sm-7">
+                            <div class="d-flex align-items-center mb-7">
+                                <div class="rounded-circle overflow-hidden me-6">
+                                    @*<img src="~/dist/images/profile/user-1.jpg" alt="" width="40" height="40">*@
+                                    <img src="@avatarSrc" alt="avatar" width="40" height="40" style="object-fit:cover;">
+                                </div>
+                                <h5 class="fw-semibold mb-0 fs-5">Welcome back, @fullName!</h5>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <!-- Today's Sales -->
+                                <div class="border-end pe-4 border-muted border-opacity-10">
+                                    <h3 class="mb-1 fw-semibold fs-8 d-flex align-content-center">
+                                        @currencySymbol @Model.FormattedTodaySales
+                                        <i class="ti @(Model.Performance >= 0 ? "ti-arrow-up-right text-success" : "ti-arrow-down-right text-danger")"></i>
+                                    </h3>
+                                    <p class="mb-0 text-dark">Today’s Sales</p>
+                                </div>
+                                <!-- Performance -->
+                                <div class="ps-4">
+                                    <h3 class="mb-1 fw-semibold fs-8 d-flex align-content-center">
+                                        @Model.Performance.ToString("0.##")%
+                                        <i class="ti @(Model.Performance >= 0 ? "ti-arrow-up-right text-success" : "ti-arrow-down-right text-danger")"></i>
+                                    </h3>
+                                    <p class="mb-0 text-dark">Overall Performance</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-5">
+                            <div class="welcome-bg-img mb-n7 text-end">
+                                <img src="~/dist/images/backgrounds/welcome-bg.svg" alt="" class="img-fluid">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Total Customers -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="card bg-light-primary shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center">
+                            <div class="round rounded bg-primary d-flex align-items-center justify-content-center">
+                                <i class="ti ti-users text-white fs-5" title="Customers"></i>
+                            </div>
+                            <h6 class="mb-0 ms-3 text-uppercase">Total Customers</h6>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between mt-4">
+                            <h3 class="mb-0 fw-semibold fs-6">
+                                <span class="amount" title="@Model.TotalCustomers">@Model.TotalCustomers</span>
+                            </h3>
+                            <span class="fw-bold text-muted">Active</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Suppliers -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="card bg-light-secondary shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center">
+                            <div class="round rounded bg-secondary d-flex align-items-center justify-content-center">
+                                <i class="ti ti-truck text-white fs-5" title="Suppliers"></i>
+                            </div>
+                            <h6 class="mb-0 ms-3 text-uppercase">Total Suppliers</h6>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between mt-4">
+                            <h3 class="mb-0 fw-semibold fs-6">
+                                <span class="amount" title="@Model.TotalSuppliers">@Model.TotalSuppliers</span>
+                            </h3>
+                            <span class="fw-bold text-muted">Active</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Purchases -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="card bg-light-warning shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center">
+                            <div class="round rounded bg-warning d-flex align-items-center justify-content-center">
+                                <i class="ti ti-shopping-cart text-white fs-5" title="Purchases"></i>
+                            </div>
+                            <h6 class="mb-0 ms-3 text-uppercase">Total Purchases</h6>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between mt-4">
+                            <h3 class="mb-0 fw-semibold fs-6">
+                                @currencySymbol <span class="amount" title="@Model.TotalPurchases">@Model.TotalPurchases</span>
+                            </h3>
+                            <span class="fw-bold text-muted">Amount</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Sales -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="card bg-light-success shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center">
+                            <div class="round rounded bg-success d-flex align-items-center justify-content-center">
+                                <i class="ti ti-cash text-white fs-5" title="Sales"></i>
+                            </div>
+                            <h6 class="mb-0 ms-3 text-uppercase">Total Sales</h6>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between mt-4">
+                            <h3 class="mb-0 fw-semibold fs-6">
+                                @currencySymbol <span class="amount" title="@Model.TotalSales">@Model.TotalSales</span>
+                            </h3>
+                            <span class="fw-bold text-muted">Amount</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Expenses -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="card bg-light-danger shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center">
+                            <div class="round rounded bg-danger d-flex align-items-center justify-content-center">
+                                <i class="ti ti-wallet text-white fs-5" title="Expenses"></i>
+                            </div>
+                            <h6 class="mb-0 ms-3 text-uppercase">Total Expenses</h6>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between mt-4">
+                            <h3 class="mb-0 fw-semibold fs-6">
+                                @currencySymbol <span class="amount" title="@totalAmount">@totalAmount</span>
+                            </h3>
+                            <span class="fw-bold text-muted">Amount</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sale Returns -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="card bg-light-info shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center">
+                            <div class="round rounded bg-info d-flex align-items-center justify-content-center">
+                                <i class="ti ti-reload text-white fs-5" title="Sale Returns"></i>
+                            </div>
+                            <h6 class="mb-0 ms-3 text-uppercase">Sale Returns</h6>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between mt-4">
+                            <h3 class="mb-0 fw-semibold fs-6">
+                                @currencySymbol <span class="amount" title="@Model.TotalSaleReturns">@Model.TotalSaleReturns</span>
+                            </h3>
+                            <span class="fw-bold text-muted">Amount</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Purchase Returns -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="card bg-light-primary shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center">
+                            <div class="round rounded bg-primary d-flex align-items-center justify-content-center">
+                                <i class="ti ti-package text-white fs-5" title="Purchase Returns"></i>
+                            </div>
+                            <h6 class="mb-0 ms-3 text-uppercase">Purchase Returns</h6>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between mt-4">
+                            <h3 class="mb-0 fw-semibold fs-6">
+                                @currencySymbol <span class="amount" title="@Model.TotalPurchaseReturns">@Model.TotalPurchaseReturns</span>
+                            </h3>
+                            <span class="fw-bold text-muted">Amount</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Subscriptions -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="card bg-light-pink shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center">
+                            <div class="round rounded bg-dark d-flex align-items-center justify-content-center">
+                                <i class="ti ti-user-check text-white fs-5" title="Active Subscriptions"></i>
+                            </div>
+                            <h6 class="mb-0 ms-3 text-uppercase">Users</h6>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between mt-4">
+                            <h3 class="mb-0 fw-semibold fs-6">
+                                <span class="amount" title="@Model.ActiveSubscriptions">@Model.ActiveSubscriptions</span>
+                            </h3>
+                            <span class="fw-bold text-muted">Active</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-sm-12 col-lg-12 d-flex align-items-stretch">
+                    <div class="card w-100">
+                        <div class="card-body">
+                            <div class="row align-items-start">
+                                <div class="col-12">
+                                    <h5 class="card-title mb-9 fw-semibold"> Monthly Sales & Purchases </h5>
+
+                                    <!-- Parent Flex Container with Space Between -->
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <!-- Left Section: Sales -->
+                                        <div class="d-flex align-items-center">
+                                            <h4 class="fw-semibold mb-0 me-8" style="color: #28a745;">
+                                                @currencySymbol@Model.MonthlySales
+                                            </h4>
+                                        </div>
+
+                                        <!-- Right Section: Purchases -->
+                                        <div class="d-flex align-items-center">
+                                            <h4 class="fw-semibold mb-0 me-8" style="color: #dc3545;">
+                                                @currencySymbol@Model.MonthlyPurchases
+                                            </h4>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+
+                            <div id="monthly-earning" style="width: 100%; height: 400px; margin: 0; padding: 0;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-6 d-flex align-items-stretch">
+            <div class="card w-100 shadow-sm rounded-4 border-0">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold mb-3 text-dark">Top 5 Customers</h5>
+                    @*<p class="text-muted mb-4 fs-6">Overview of Customer Sales</p>*@
+                    <div id="top-customers-chart" style="height: 400px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top 5 Selling Products -->
+        <div class="col-md-6 col-lg-6 d-flex align-items-stretch">
+            <div class="card w-100 shadow-sm rounded-4 border-0">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold mb-3 text-dark">Top 5 Selling Products</h5>
+                    @* <p class="text-muted mb-4 fs-6">Overview of Product Sales</p>*@
+                    <div id="top-products-chart" style="height: 400px;"></div>
+                </div>
+            </div>
+        </div>
+
+
+
+        <!-- Recent Sales Table -->
+        <div class="col-12">
+            <div class="card shadow-sm rounded-4 border-0">
+                <div class="card-body">
+                    <!-- Header -->
+                    <h5 class="card-title fw-bold mb-3 text-dark">Recent Sales</h5>
+                    @*<p class="text-muted mb-4 fs-6">Overview of the most recent transactions</p>*@
+
+                    <!-- Table -->
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th scope="col">#</th>
+                                    @*<th scope="col">Order Date</th>*@
+                                    <th scope="col">Customer</th>
+                                    <th scope="col">Store</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Grand Total</th>
+                                    <th scope="col">Paid</th>
+                                    <th scope="col" class="text-center">Payment Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.RecentSales != null && Model.RecentSales.Any())
+                                {
+                                    int index = 1;
+                                    foreach (var sale in Model.RecentSales)
+                                    {
+                                        <tr>
+                                            <td>@index</td>
+                                            @* <td>@sale.OrderDate.ToString("MM/dd/yyyy")</td>*@
+                                            <td>@sale.CustomerName</td>
+                                            <td>@sale.StoreName</td>
+                                            <td>
+                                                <span class="badge bg-success">@sale.Status</span>
+                                            </td>
+                                            <td>@currencySymbol@string.Format("{0:N2}", sale.GrandTotal)</td>
+                                            <td>@currencySymbol@string.Format("{0:N2}", sale.PaidAmount)</td>
+                                            <td class="text-center">
+                                                <span class="badge bg-info">@sale.PaymentStatus</span>
+                                            </td>
+                                        </tr>
+                                        index++;
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="8" class="text-center">No recent sales available.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Stock Alerts Section -->
+        <div class="col-md-12">
+            <div class="card shadow-sm rounded-4 border-0">
+                <div class="card-body">
+                    <!-- Header -->
+                    <h5 class="card-title fw-bold mb-3 text-danger">Stock Alerts</h5>
+                    <!-- Table -->
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-warning">
+                                <tr>
+                                    <th scope="col">#</th>
+                                    <th scope="col">Product Name</th>
+                                    <th scope="col">Product Code</th>
+                                    @*<th scope="col">Category</th>*@
+                                    <th scope="col">Stock Quantity</th>
+                                    <th scope="col">Reorder Level</th>
+                                    <th scope="col">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.StockAlerts != null && Model.StockAlerts.Any())
+                                {
+                                    int index = 1;
+                                    foreach (var product in Model.StockAlerts)
+                                    {
+                                        <tr>
+                                            <td>@index</td>
+                                            <td>@product.ProductName</td>
+                                            <td>@product.ProductCode</td>
+                                            @* <td>@product.CategoryName</td>*@
+                                            <td>@product.StockQuantity @product.Unit</td>
+                                            <td>@product.ReorderLevel @product.Unit</td>
+                                            <td>
+                                                @if (product.StockQuantity == 0)
+                                                {
+                                                    <span class="badge bg-danger">Out of Stock</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-warning">Low Stock</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                        index++;
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="7" class="text-center">No stock alerts at the moment.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Currency symbol passed from Razor
+        var currencySymbol = "@currencySymbol";
+
+        var options = {
+            series: @Html.Raw(Json.Serialize(Model.TopCustomers.Select(c => c.TotalAmount))),
+            chart: {
+                type: 'pie',
+                height: 400,
+                toolbar: { show: false }
+            },
+            labels: @Html.Raw(Json.Serialize(Model.TopCustomers.Select(c => c.CustomerName))),
+            colors: ["#4e73df", "#1cc88a", "#f6c23e", "#e74a3b", "#36b9cc"], // Modern vibrant colors
+            dataLabels: {
+                style: {
+                    fontSize: '16px',
+                    fontWeight: 'bold',
+                },
+                formatter: function (val, opts) {
+                    return val.toFixed(1) + "%";
+                }
+            },
+            tooltip: {
+                y: {
+                    formatter: function (value) {
+                        return currencySymbol + value.toLocaleString(); // Append currency symbol dynamically
+                    }
+                }
+            },
+            legend: {
+                position: 'bottom',
+                horizontalAlign: 'center',
+                fontSize: '14px',
+                markers: { radius: 12 },
+                labels: { colors: "#555" },
+                itemMargin: { horizontal: 10, vertical: 5 }
+            },
+            stroke: {
+                show: true,
+                width: 2,
+                colors: ['#fff']
+            },
+            plotOptions: {
+                pie: {
+                    donut: {
+                        size: '0%'
+                    }
+                }
+            }
+        };
+
+        var chart = new ApexCharts(document.querySelector("#top-customers-chart"), options);
+        chart.render();
+    });
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Currency symbol passed safely from Razor
+        var currencySymbol = "@Html.Raw(currencySymbol)";
+
+        // Product data dynamically from Razor
+        var productNames = @Html.Raw(Json.Serialize(Model.TopProducts.Select(p => p.ProductName)));
+        var productAmounts = @Html.Raw(Json.Serialize(Model.TopProducts.Select(p => p.TotalAmount)));
+
+        // Chart Configuration with Updated Color Scheme
+        var options = {
+            series: productAmounts,
+            chart: {
+                type: 'pie',
+                height: 400,
+                toolbar: { show: false }
+            },
+            labels: productNames,
+            colors: ["#FF6B6B", "#4E73DF", "#F6C23E", "#1CC88A", "#36B9CC"], // Updated Color Scheme
+            dataLabels: {
+                enabled: true,
+                style: {
+                    fontSize: '16px',
+                    fontWeight: 'bold',
+                    colors: ["#fff"]
+                },
+                dropShadow: {
+                    enabled: true,
+                    top: 1,
+                    left: 1,
+                    blur: 2,
+                    opacity: 0.7
+                },
+                formatter: function (val, opts) {
+                    // Properly formatted with the currency symbol
+                    var value = opts.w.config.series[opts.seriesIndex];
+                    return `${currencySymbol}${value.toLocaleString()}`;
+                }
+            },
+            tooltip: {
+                y: {
+                    formatter: function (value) {
+                        // Tooltip displays the currency symbol properly
+                        return `${currencySymbol}${value.toLocaleString()}`;
+                    }
+                }
+            },
+            legend: {
+                position: 'bottom',
+                horizontalAlign: 'center',
+                fontSize: '14px',
+                markers: { radius: 12 },
+                labels: { colors: "#555" },
+                itemMargin: { horizontal: 10, vertical: 5 }
+            },
+            stroke: {
+                show: true,
+                width: 2,
+                colors: ['#fff']
+            }
+        };
+
+        // Render the chart
+        var chart = new ApexCharts(document.querySelector("#top-products-chart"), options);
+        chart.render();
+    });
+</script>
+
+<script>
+    // JavaScript function to format amounts into K, M, B
+    function formatAmount(amount) {
+        if (amount >= 1_000_000_000) {
+            return (amount / 1_000_000_000).toFixed(1) + "B";
+        } else if (amount >= 1_000_000) {
+            return (amount / 1_000_000).toFixed(1) + "M";
+        } else if (amount >= 1_000) {
+            return (amount / 1_000).toFixed(1) + "K";
+        } else {
+            return amount.toFixed(0); // No formatting for values < 1000
+        }
+    }
+
+    // Apply the function dynamically to elements
+    document.addEventListener("DOMContentLoaded", function () {
+        const amounts = document.querySelectorAll(".amount");
+
+        // Loop through each element with the 'amount' class
+        amounts.forEach(amount => {
+            const exactValue = parseFloat(amount.getAttribute("title")); // Get exact value from the title attribute
+
+            // Format the amount and set it as the text content
+            amount.textContent = formatAmount(exactValue);
+
+            // On hover, display the exact value
+            amount.addEventListener("mouseover", function () {
+                amount.textContent = exactValue.toLocaleString(); // Show the exact number with commas
+            });
+
+            // On mouseout, revert back to formatted value
+            amount.addEventListener("mouseout", function () {
+                amount.textContent = formatAmount(exactValue);
+            });
+        });
+    });
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const dayLabels = @Html.Raw(Json.Serialize(ViewBag.DayLabels)); // "Day 1", "Day 5", ...
+        const fullDates = @Html.Raw(Json.Serialize(ViewBag.FullDates)); // "12/05/2024 - Friday"
+        const sales = @Html.Raw(Json.Serialize(ViewBag.Sales));
+        const purchases = @Html.Raw(Json.Serialize(ViewBag.Purchases));
+        const currencySymbol = "@Html.Raw(currencySymbol)";
+
+        var options = {
+            series: [
+                { name: "Sales", data: sales },
+                { name: "Purchases", data: purchases }
+            ],
+            chart: {
+                type: 'bar',
+                height: 450,
+                toolbar: { show: false },
+                animations: {
+                    enabled: true,
+                    easing: 'easeinout',
+                    speed: 1000
+                }
+            },
+            plotOptions: {
+                bar: {
+                    borderRadius: 6, // Rounded bars
+                    columnWidth: '40%'
+                }
+            },
+            dataLabels: {
+                enabled: false // Completely hide values on bars
+            },
+            colors: ["#28a745", "#dc3545"], // Green for Sales, Red for Purchases
+            grid: {
+                borderColor: "#f0f0f0",
+                strokeDashArray: 4
+            },
+            xaxis: {
+                categories: dayLabels,
+                tickAmount: 6, // Evenly spaced ticks: Day 1, Day 5, Day 13, etc.
+                labels: {
+                    rotate: -25,
+                    style: { fontSize: '12px', fontWeight: 500, colors: '#333' }
+                }
+            },
+            yaxis: {
+                labels: {
+                    formatter: function (value) {
+                        if (value >= 1_000_000) return `${currencySymbol}${(value / 1_000_000).toFixed(1)}M`;
+                        if (value >= 1_000) return `${currencySymbol}${(value / 1_000).toFixed(1)}K`;
+                        return `${currencySymbol}${value}`;
+                    },
+                    style: { fontSize: '12px', fontWeight: 500, colors: '#777' }
+                }
+            },
+            tooltip: {
+                shared: true, // Show both series at the same time
+                intersect: false, // Allows hovering anywhere to see tooltip
+                y: {
+                    formatter: function (value) {
+                        return `${currencySymbol}${value.toLocaleString()}`;
+                    }
+                },
+                custom: function ({ series, dataPointIndex }) {
+                    const date = fullDates[dataPointIndex];
+                    const salesValue = series[0][dataPointIndex] || 0;
+                    const purchaseValue = series[1][dataPointIndex] || 0;
+
+                    return `
+                                <div style="padding: 8px 12px; background: #fff; box-shadow: 0px 4px 8px rgba(0,0,0,0.2); border-radius: 6px;">
+                                    <div style="font-size: 13px; font-weight: bold; margin-bottom: 5px; color: #444;">${date}</div>
+                                    <div style="color: #28a745; font-weight: 600;">
+                                        Sales: <span style="font-weight: bold;">${currencySymbol}${salesValue.toLocaleString()}</span>
+                                    </div>
+                                    <div style="color: #dc3545; font-weight: 600;">
+                                        Purchases: <span style="font-weight: bold;">${currencySymbol}${purchaseValue.toLocaleString()}</span>
+                                    </div>
+                                </div>
+                            `;
+                }
+            },
+            legend: {
+                position: 'top',
+                horizontalAlign: 'center',
+                fontSize: '12px',
+                markers: { radius: 6 }
+            }
+        };
+
+        var chart = new ApexCharts(document.querySelector("#monthly-earning"), options);
+        chart.render();
+    });
+</script>
+
+<!-- current page js files -->
+<script src="~/dist/libs/apexcharts/dist/apexcharts.min.js"></script>
+@*<script src="~/dist/js/dashboard2.js"></script>*@
+
+

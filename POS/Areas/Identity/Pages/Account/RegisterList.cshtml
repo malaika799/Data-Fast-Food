@@ -1,0 +1,189 @@
+﻿@page
+@model POS.Areas.Identity.Pages.Account.RegisterListModel
+@{
+    ViewData["Title"] = "User List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<partial name="_Notification" />
+
+<!-- Card container for better appearance -->
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-2">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-area="Identity" asp-page="/Account/RegisterList">Users</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">List</li>
+                    </ol>
+                </nav>
+            </div>
+            <div>
+                <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-circle-plus">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                            <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"></path>
+                            <path d="M9 12h6"></path>
+                            <path d="M12 9v6"></path>
+                        </svg>
+                    </span>
+                    Register New User
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4 border border-secondary rounded">
+
+    <!-- Custom Processing Message Container -->
+    <div id="custom-processing-message" class="custom-processing-message justify-content-center position-absolute w-100 h-100" style="display: none;">
+        <div class="spinner-border text-info" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <span class="mt-3 fs-5 text-info">Processing...</span>
+    </div>
+
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="UserList" class="table border table-striped table-bordered text-nowrap dataTable">
+                <thead>
+                    <tr>
+                        <th>First Name</th>
+                        <th>Last Name</th>
+                        <th>Email</th>
+                        <th>Mobile Number</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Script for DataTable and custom processing message handling -->
+<script>
+    $(document).ready(function () {
+        var firstLoad = true;
+
+        var table = $('#UserList').DataTable({
+            "serverSide": true,
+            "processing": true,
+            "ajax": {
+                "url": "/Identity/Account/RegisterList?handler=GetUserList",
+                "type": "POST",
+                "contentType": "application/x-www-form-urlencoded; charset=UTF-8", // Make sure contentType is set correctly
+                "data": function (d) {
+                    var token = $('input[name="__RequestVerificationToken"]').val(); // CSRF Token if needed
+                    d.__RequestVerificationToken = token;
+                },
+                "beforeSend": function () {
+                    if (firstLoad) {
+                        $('#custom-processing-message').show();
+                    }
+                },
+                "complete": function () {
+                    if (firstLoad) {
+                        $('#custom-processing-message').hide();
+                        firstLoad = false;
+                    }
+                },
+                "error": function (jqXHR, textStatus, errorThrown) {
+                    console.error("Error loading data:", jqXHR.responseText);
+                    alert("Error loading data. Please check the console for more details.");
+                }
+            },
+            "columns": [
+                { "data": "firstName" },
+                { "data": "lastName" },
+                { "data": "email" },
+                { "data": "mobileNumber" },
+                {
+                    "data": null,
+                    "orderable": false,
+                    "searchable": false,
+                    "render": function (data, type, row) {
+                        return `
+                        <div class="d-flex gap-2">
+                            <a href="javascript:void(0);" class="text-info edit4545" data-id=${row.id}><i class="ti ti-edit fs-5"></i></a>
+                            <a href="javascript:void(0)" class="text-danger delete" data-id="${row.id}"><i class="ti ti-trash fs-5"></i></a>
+                        </div>
+                    `;
+                    }
+                }
+            ],
+            "responsive": true,
+            "autoWidth": false,
+            "searchDelay": 500,
+            "processing": true
+        });
+
+        // SweetAlert Delete Confirmation
+        $('#UserList').on('click', '.delete', function () {
+            var userId = $(this).data('id');
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "You won't be able to revert this!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    deleteUser(userId);
+                }
+            });
+        });
+
+        function deleteUser(userId) {
+            
+            const token = $('input[name="__RequestVerificationToken"]').val();
+
+            $.ajax({
+                url: "/Identity/Account/RegisterList?handler=DeleteUser",
+                type: "POST",
+                data: {
+                    userId: userId,
+                    __RequestVerificationToken: token
+                },
+                success: function (result) {
+                    if (result.success) {
+                        toastr.success('User has been deleted.', 'Deleted!', { timeOut: 1500 });
+                        table.ajax.reload();
+                    } else {
+                        toastr.error(result.message || 'There was an issue deleting the user.', 'Error!', { timeOut: 1500 });
+                    }
+                },
+                error: function () {
+                    toastr.error('There was an issue deleting the user.', 'Error!', { timeOut: 1500 });
+                }
+            });
+        }
+
+        $(document).ready(function () {
+            // Handle the click event for the edit link
+            $('#UserList').on('click', '.edit4545', function () {
+                var userId = $(this).data('id');
+                if (userId) {
+                    // Redirect to the Register page with the userId parameter
+                    var url = "/Identity/Account/Register?userId=" + encodeURIComponent(userId);
+                    window.location.href = url;
+                } else {
+                    toastr.error("Invalid user ID.");
+                }
+            });
+        });
+
+    });
+</script>
+
+
+

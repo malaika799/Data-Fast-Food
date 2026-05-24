@@ -1,0 +1,325 @@
+﻿@{
+    ViewData["Title"] = "Employee List ";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@* @inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var currencySymbol = defaultSetting?.Currency?.Symbol ?? "$"; // Default to "$" if no symbol is available
+    var isCurrencyIconRightSide = defaultSetting?.IsCurrencyIconRightSide ?? false; // For right/left positioning
+} *@
+
+<partial name="_Notification" />
+
+<div class="card bg-light-info shadow-none position-relative overflow-hidden mb-4">
+    <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-semibold mb-2">@ViewData["Title"]</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a class="text-muted text-decoration-none" asp-controller="Employee" asp-action="Index">Employee List</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">Index</li>
+                    </ol>
+                </nav>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a asp-controller="Employee" asp-action="Upsert" class="btn btn-danger btn-rounded d-flex align-items-center">
+                    <span class="me-2">
+                        <i class="ti ti-plus"></i>
+                    </span>
+                    Add New Employee
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4 border border-secondary rounded">
+    <div id="custom-processing-message" class="custom-processing-message justify-content-center position-absolute w-100 h-100" style="display: none;">
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <h4 class="text-primary" style="margin-left:-20px; margin-top:10px">Loading...</h4>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="EmployeeList" class="table border table-striped table-bordered text-nowrap display nowrap">
+                <thead>
+                    <tr>
+                        <th> First Name</th>
+                        <th> Last Name</th>
+                        <th> Email</th>
+                        <th> Phone Number</th>
+                        <th> DOB</th>
+                        <th> Hire Date</th>
+                        <th> Position</th>
+                        <th> Department</th>
+                        <th> Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Employee Payment Modal -->
+<div class="modal fade" id="employeePaymentModal" tabindex="-1" aria-labelledby="employeePaymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="employeePaymentForm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="employeePaymentModalLabel">Add Payment for Employee</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="employeeId" name="EmployeeId" />
+                    
+                    <div class="mb-3">
+                        <label for="amount" class="form-label">Amount</label>
+                        <input type="number" step="0.01" class="form-control" id="amount" name="Amount" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="ExpCategoryId" class="form-label">Expense Category</label>
+                        <select class="form-control" id="ExpCategoryId" name="ExpCategoryId" style="width: 100%;" required>
+                            <option value="">-- Select Category --</option>
+                        </select>
+                        <span class="text-danger" id="ExpCategoryIdError"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="Description" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Submit Payment</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    let selectedEmployeeName = '';
+    $(document).ready(function () {
+        var firstLoad = true;
+
+        var table = $('#EmployeeList').DataTable({
+            "processing": true,
+            "serverSide": true,
+            "deferRender": true,
+            "scrollY": '800px',
+            "scrollX": true,
+            "scrollCollapse": true,
+            "pageLength": 10,
+            "ajax": {
+                "url": "@Url.Action("GetEmployeeList", "Employee")",
+                "type": "POST",
+                "beforeSend": function () {
+                    if (firstLoad) {
+                        $('#custom-processing-message').show();
+                    }
+                },
+                "complete": function () {
+                    if (firstLoad) {
+                        $('#custom-processing-message').hide();
+                        firstLoad = false;
+                    }
+                },
+                "error": function () {
+                    if (firstLoad) {
+                        $('#custom-processing-message').hide();
+                    }
+                    toastr.error("Error loading data. Please try again.", "Error!"); // Using toastr for consistency
+                }
+            },
+            // Updated "order" to use the actual data property name for sorting
+            "order": [[0, "asc"]], // Default sorting on First Name (index 0)
+            "columns": [
+                {
+                    "data": "firstName", "name": "FirstName",
+                    "render": function (data, type, row) {
+                        return `<a href="@Url.Action("Detail", "Employee")/${row.employeeId}" class="text-bold text-secondary">${data}</a>`;
+                    }
+                },
+                {
+                    "data": "lastName", "name": "LastName",
+                    "render": function (data, type, row) {
+                        return `<a href="@Url.Action("Detail", "Employee")/${row.employeeId}" class="text-bold text-secondary">${data}</a>`;
+                    }
+                },
+                { "data": "email", "name": "Email" },
+                { "data": "phoneNumber", "name": "PhoneNumber" },
+                {
+                    "data": "dob",
+                    "name": "DOB", // Added name for server-side sorting
+                    "render": function (data) {
+                        if (data) {
+                            let date = new Date(data);
+                            return date.toLocaleDateString(); // Format date for display
+                        }
+                        return '';
+                    }
+                },
+                {
+                    "data": "hireDate",
+                    "name": "HireDate", // Added name for server-side sorting
+                    "render": function (data) {
+                        if (data) {
+                            let date = new Date(data);
+                            return date.toLocaleDateString(); // Format date for display
+                        }
+                        return '';
+                    }
+                },
+                { "data": "position", "name": "Position" },
+                { "data": "department", "name": "Department" },
+                {
+                    "data": null,
+                    "orderable": false,
+                    "searchable": false,
+                    "render": function (data, type, row) {
+                        // Concatenate first name and last name for the data-name attribute
+                        var fullName = (row.firstName || '') + ' ' + (row.lastName || '');
+                        return `
+                            <div class="d-flex gap-2">
+                                <a href="@Url.Action("Upsert", "Employee")/${row.employeeId}" class="text-info edit"><i class="ti ti-edit fs-5"></i></a>
+                                <a href="javascript:void(0)" class="text-danger delete" data-id="${row.employeeId}"><i class="ti ti-trash fs-5"></i></a>
+                                <a href="javascript:void(0)" class="text-primary employee-payment" data-id="${row.employeeId}" data-name="${fullName}">
+                                    <i class="ti ti-credit-card fs-5"></i>
+                                </a>
+                            </div>
+                        `;
+                    }
+                }
+            ],
+            "responsive": true,
+            "autoWidth": false,
+            "language": {
+                "processing": "Processing..."
+            }
+        });
+        $('#ExpCategoryId').select2({
+            dropdownParent: $('#employeePaymentModal')
+        });
+
+        function loadExpenseCategories() {
+            $.ajax({
+                url: '@Url.Action("GetExpenseCategories", "Employee")',
+                type: 'GET',
+                success: function (data) {
+                    var $dropdown = $('#ExpCategoryId');
+                    $dropdown.empty().append('<option value="">-- Select Category --</option>');
+                    $.each(data, function (i, category) {
+                        $dropdown.append($('<option>', {
+                            value: category.id,
+                            text: category.name
+                        }));
+                    });
+                },
+                error: function () {
+                    console.error('Failed to load expense categories.');
+                    toastr.error('Failed to load expense categories.');
+                }
+            });
+        }
+
+        // SweetAlert Delete Confirmation
+        $('#EmployeeList').on('click', '.delete', function () {
+            var employeeId = $(this).data('id');
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "You won't be able to revert this!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    deleteEmployee(employeeId);
+                }
+            });
+        });
+
+        // Function to handle employee deletion
+        function deleteEmployee(employeeId) {
+            $.ajax({
+                url: '@Url.Action("Delete", "Employee")/' + employeeId,
+                type: 'POST',
+                success: function (response) {
+                    if (response.success) {
+                        toastr.success(response.message, 'Success!');
+                        table.ajax.reload();
+                    } else {
+                        toastr.error(response.message || 'There was an issue deleting the employee.', 'Error!');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("AJAX error: ", status, error, xhr);
+                    toastr.error('Server error occurred during deletion. Please check console for details.', 'Error!');
+                }
+            });
+        }
+        
+
+        // Open the modal when the "Add Payment" button is clicked
+        $('#EmployeeList').on('click', '.employee-payment', function () {
+            var employeeId = $(this).data('id');
+            selectedEmployeeName = $(this).data('name'); // 👈 assign to global
+            $('#employeeId').val(employeeId);
+            $('#employeePaymentModalLabel').text('Add Payment for ' + selectedEmployeeName);
+            $('#employeePaymentForm')[0].reset();
+            loadExpenseCategories();
+            $('#employeePaymentModal').modal('show');
+        });
+
+
+        $('#employeePaymentForm').submit(function (e) {
+                e.preventDefault();
+        var formData = {
+            EmployeeId: parseInt($('#employeeId').val()),
+            ExpenseTitle: selectedEmployeeName,
+            Amount: parseFloat($('#amount').val()),
+            ExpCategoryId: parseInt($('#ExpCategoryId').val()) || 0,
+            PaymentMethod: 'Cash',
+            Description: $('#description').val(),
+            StoreId: 1
+        };
+
+        console.log('Form Data:', formData);
+
+        $.ajax({
+            url: '@Url.Action("AddEmployeePayment", "Employee")',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(formData),
+            success: function (response) {
+                if (response.success) {
+                    toastr.success(response.message, 'Success', { timeOut: 1500 });
+                    $('#employeePaymentModal').modal('hide');
+                    table.ajax.reload(null, false);
+                } else {
+                    toastr.error(response.errors.join('<br/>') || 'Error adding payment. Please try again.', 'Error', { timeOut: 3000 });
+                }
+            },
+            error: function () {
+                toastr.error('Error adding payment. Please try again.', 'Error', { timeOut: 3000 });
+            }
+        });
+    });
+
+    });
+</script>
+
+
+
+
+
+

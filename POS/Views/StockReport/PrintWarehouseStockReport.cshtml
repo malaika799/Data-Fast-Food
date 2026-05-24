@@ -1,0 +1,125 @@
+﻿@model POS.ViewModels.StockReportPdfViewModel
+@{
+    Layout = null; // No layout for PDF rendering
+    ViewData["Title"] = "Stock Report";
+}
+
+@inject POS.Services.IDefaultSettingService DefaultSettingService
+@{
+    var defaultSetting = await DefaultSettingService.GetDefaultSettingAsync();
+    var developby = defaultSetting?.DevelopedBy ?? "DYNSOF.COM"; // Default to "$" if no symbol is available
+    var tel = defaultSetting?.CompanyPhone ?? "DYNSOF.COM"; // Default to "$" if no symbol is available
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            margin: 0;
+            padding: 15px;
+            color: #000;
+            line-height: 1.5;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+            .header h1 {
+                margin: 0;
+                font-size: 20px;
+                font-weight: bold;
+            }
+
+            .header p {
+                margin: 5px 0;
+                font-size: 14px;
+                color: #555;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            border: 1px solid #000;
+        }
+
+            table th, table td {
+                padding: 8px 10px;
+                text-align: left;
+                border: 1px solid #000;
+                font-size: 12px;
+            }
+
+            table th {
+                background-color: #f2f2f2;
+                font-weight: bold;
+                text-transform: uppercase;
+            }
+
+            table tbody tr:nth-child(even) {
+                background-color: #f9f9f9;
+            }
+
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #555;
+        }
+    </style>
+    <script>
+        window.onload = function () {
+            // Automatically print and download the page as a PDF
+            window.print();
+
+            // Close the tab after printing
+            setTimeout(() => {
+                window.close();
+            }, 500); // Give enough time for the print dialog to appear
+        };
+    </script>
+</head>
+<body>
+    <div class="header">
+        <h1>Warehouse Stock Report</h1>
+        <p>Generated on: @DateTime.Now.ToString("MMMM dd, yyyy hh:mm tt")</p>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Product Name</th>
+                <th>Code</th>
+                <th>Category</th>
+                <th>Available Quantity</th>
+                <th>Warehouse</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.ReportData)
+            {
+                <tr>
+                    <td>@item.ProductName</td>
+                    <td>@item.Code</td>
+                    <td>@item.Category</td>
+                    <td>@item.AvailableQuantity</td>
+                    <td>@item.Location</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="footer">
+        <p>Developed by <strong>@developby</strong> | Contact: <a href="tel:@@tel">@tel</a></p>
+    </div>
+
+
+</body>
+</html>
